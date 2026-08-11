@@ -231,15 +231,13 @@ async fn main(spawner: Spawner) {
         Ok(sd_card::BootOutcome::WasmModule { card_bytes, module }) => {
             info!("SD card ready: {} bytes", card_bytes);
             uart.blocking_write(b"SD FAT WASM loaded\r\n").unwrap();
-            if wasm_runtime::run_sd_smoke(module) {
+            let wasm_passed = wasm_runtime::run_sd_smoke(module);
+            sd_card::record_wasm_result(wasm_passed);
+            if wasm_passed {
                 uart.blocking_write(b"SD WASM smoke passed\r\n").unwrap();
             } else {
                 uart.blocking_write(b"SD WASM smoke failed\r\n").unwrap();
             }
-        }
-        Ok(sd_card::BootOutcome::NotPresent) => {
-            info!("SD card not present; skipping SD WASM smoke");
-            uart.blocking_write(b"SD card not present\r\n").unwrap();
         }
         Err(stage) => {
             warn!("SD WASM smoke setup failed at {}", stage);
@@ -252,10 +250,6 @@ async fn main(spawner: Spawner) {
         Ok(sd_card::BootOutcome::Mounted { card_bytes }) => {
             info!("SD card ready: {} bytes", card_bytes);
             uart.blocking_write(b"SD FAT probe passed\r\n").unwrap();
-        }
-        Ok(sd_card::BootOutcome::NotPresent) => {
-            info!("SD card not present; skipping FAT32 probe");
-            uart.blocking_write(b"SD card not present\r\n").unwrap();
         }
         Err(stage) => {
             warn!("SD FAT32 probe failed at {}", stage);

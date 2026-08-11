@@ -532,7 +532,7 @@ async fn write_usb_host_status_response(
     let mut body = String::<6600>::new();
     write!(
         body,
-        "{{\"phase\":\"{}\",\"ready\":{},\"speed\":{},\"address\":{},\"vendorId\":{},\"productId\":{},\"rxBytes\":{},\"txBytes\":{},\"errorCount\":{},\"maxTransfer\":{},\"ftdiBaudRate\":{},\"usb488\":{},\"resetCause\":\"{}\",\"serialBridge\":{{\"port\":{},\"service\":\"_usbserial._tcp\",\"available\":{},\"clientConnected\":{}}},\"usbtmcBridge\":{{\"port\":{},\"service\":\"_usbtmc._tcp\",\"available\":{},\"clientConnected\":{}}},\"wispySpectrum\":{},\"bleuio\":{},\"audioSpectrum\":{}}}",
+        "{{\"phase\":\"{}\",\"ready\":{},\"speed\":{},\"address\":{},\"vendorId\":{},\"productId\":{},\"rxBytes\":{},\"txBytes\":{},\"errorCount\":{},\"maxTransfer\":{},\"ftdiBaudRate\":{},\"usb488\":{},\"resetCause\":\"{}\",\"sdCard\":",
         status.phase.as_str(),
         matches!(
             status.phase,
@@ -571,6 +571,23 @@ async fn write_usb_host_status_response(
         status.ftdi_baud_rate,
         status.usbtmc_usb488,
         crate::network::reset_cause_label(),
+    )
+    .unwrap();
+    #[cfg(feature = "fruit-jam-sd")]
+    {
+        let sd_status = crate::sd_card::boot_status();
+        write!(
+            body,
+            "{{\"detectHigh\":{},\"state\":\"{}\"}}",
+            sd_status.detect_high, sd_status.state,
+        )
+        .unwrap();
+    }
+    #[cfg(not(feature = "fruit-jam-sd"))]
+    body.push_str("null").unwrap();
+    write!(
+        body,
+        ",\"serialBridge\":{{\"port\":{},\"service\":\"_usbserial._tcp\",\"available\":{},\"clientConnected\":{}}},\"usbtmcBridge\":{{\"port\":{},\"service\":\"_usbtmc._tcp\",\"available\":{},\"clientConnected\":{}}},\"wispySpectrum\":{},\"bleuio\":{},\"audioSpectrum\":{}}}",
         crate::USB_SERIAL_PORT,
         matches!(
             status.phase,

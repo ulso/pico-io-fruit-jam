@@ -62,6 +62,14 @@ Prepare the card by creating the `PICOIO` directory and copying
 SHA-256 is shown below. Absence or an SD/FAT/WASM error is reported, but does
 not prevent the normal network and USB bridge from starting.
 
+The socket's GP33 card-detect switch is sampled with the official pull-up and
+HIGH-is-inserted convention, but is advisory: SPI card initialization is the
+authoritative presence test. The read-only USB status API exposes the result as
+`sdCard.detectHigh` and `sdCard.state`. A successful guest boot reports
+`WASM_PASSED`; setup failures identify the exact stage, for example
+`CARD_INIT_ERROR` or `WASM_FILE_OPEN_ERROR`. This avoids attaching a debugger
+to the timing-sensitive dual-core USB host merely to inspect the boot result.
+
 The hardware-tested layout-preserving ELF has these section sizes:
 
 | Section | Known-good pinned rebuild | WASM layout fix |
