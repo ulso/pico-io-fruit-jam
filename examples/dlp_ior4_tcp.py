@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Control a DLP-IOR4 relay module through pico-io-bridge."""
+"""Control a DLP-IOR4 relay module through Pico I/O Fruit Jam."""
 
 from __future__ import annotations
 
@@ -106,7 +106,7 @@ def cycle_relay(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Control a DLP-IOR4 connected to pico-io-bridge; test only with safe low voltages"
+        description="Control a DLP-IOR4 connected to Pico I/O Fruit Jam; test only with safe low voltages"
     )
     parser.add_argument("--host", required=True, help="UID-suffixed hostname or IP address")
     parser.add_argument("--port", type=int, default=7000)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pico I/O Bridge - SCPI</title>
+<title>Pico I/O Fruit Jam - SCPI</title>
 <link rel="icon" href="data:,">
 <style>
 :root{color-scheme:light dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -51,7 +51,7 @@ td:first-child{width:38%;white-space:nowrap}td code{font-weight:650}
 <main>
 <header>
 <div>
-<h1>Pico I/O Bridge</h1>
+<h1>Pico I/O Fruit Jam</h1>
 <p id="modelHeading" class="model">SCPI instrument</p>
 </div>
 <div id="status" class="status"><span class="dot"></span><span id="statusText">reading identity</span></div>
@@ -59,8 +59,8 @@ td:first-child{width:38%;white-space:nowrap}td code{font-weight:650}
 <nav id="interfaceNav" class="tabs"><a class="active" href="/scpi.html">SCPI</a></nav>
 
 <section class="identity" aria-label="Instrument identity">
-<div><span class="label">Manufacturer</span><span id="manufacturer" class="value">Pico I/O Bridge Project</span></div>
-<div><span class="label">Model</span><span id="model" class="value">RP2040 instrument</span></div>
+<div><span class="label">Manufacturer</span><span id="manufacturer" class="value">Pico I/O Fruit Jam Project</span></div>
+<div><span class="label">Model</span><span id="model" class="value">Adafruit Fruit Jam</span></div>
 <div><span class="label">Serial number</span><span id="serial" class="value">-</span></div>
 <div><span class="label">Firmware</span><span id="firmware" class="value">-</span></div>
 </section>
@@ -69,8 +69,8 @@ td:first-child{width:38%;white-space:nowrap}td code{font-weight:650}
 <section class="panel">
 <h2>SCPI-RAW Network Interface</h2>
 <dl class="facts">
-<dt>VISA resource</dt><dd><code id="resource">TCPIP0::pico-io-bridge.local::5025::SOCKET</code></dd>
-<dt>Host</dt><dd><code id="hostname">pico-io-bridge.local</code></dd>
+<dt>VISA resource</dt><dd><code id="resource">TCPIP0::pico-io-fruit-jam.local::5025::SOCKET</code></dd>
+<dt>Host</dt><dd><code id="hostname">pico-io-fruit-jam.local</code></dd>
 <dt>TCP port</dt><dd><code id="port">5025</code></dd>
 <dt>DNS-SD service</dt><dd><code id="service">_scpi-raw._tcp</code></dd>
 <dt>Transport</dt><dd>Raw TCP, LF-terminated commands</dd>
@@ -80,10 +80,10 @@ td:first-child{width:38%;white-space:nowrap}td code{font-weight:650}
 <section class="panel">
 <h2>Measurement Capability</h2>
 <div class="channelGrid">
-<div class="channel"><strong>Channel 0</strong><span>A0 / GP26</span></div>
-<div class="channel"><strong>Channel 1</strong><span>A1 / GP27</span></div>
-<div class="channel"><strong>Channel 2</strong><span>A2 / GP28</span></div>
-<div class="channel"><strong>Channel 3</strong><span>A3 / GP29</span></div>
+<div class="channel"><strong>Channel 0</strong><span>A0 / GP40</span></div>
+<div class="channel"><strong>Channel 1</strong><span>A1 / GP41</span></div>
+<div class="channel"><strong>Channel 2</strong><span>A2 / GP42</span></div>
+<div class="channel"><strong>Channel 3</strong><span>A3 / GP43</span></div>
 <div class="channel"><strong>Internal</strong><span>Temperature</span></div>
 </div>
 <div class="specs">
@@ -178,14 +178,14 @@ td:first-child{width:38%;white-space:nowrap}td code{font-weight:650}
 const nav=document.getElementById("interfaceNav");
 const state=document.getElementById("status");
 const stateText=document.getElementById("statusText");
-const host=location.hostname||"pico-io-bridge.local";
+const host=location.hostname||"pico-io-fruit-jam.local";
 document.getElementById("hostname").textContent=host;
 function setResource(port){document.getElementById("resource").textContent="TCPIP0::"+host+"::"+port+"::SOCKET"}
 setResource(5025);
 fetch("/api/status").then(response=>{if(!response.ok)throw new Error("status");return response.json()}).then(info=>{
- const model=info.board||"RP2040 instrument";
+ const model=info.board||"Adafruit Fruit Jam";
  const port=info.scpi&&info.scpi.port||5025;
- document.getElementById("manufacturer").textContent=info.manufacturer||"Pico I/O Bridge Project";
+ document.getElementById("manufacturer").textContent=info.manufacturer||"Pico I/O Fruit Jam Project";
  document.getElementById("model").textContent=model;
  document.getElementById("modelHeading").textContent=model+" / SCPI instrument";
  document.getElementById("serial").textContent=info.serial||"-";
@@ -196,7 +196,7 @@ fetch("/api/status").then(response=>{if(!response.ok)throw new Error("status");r
  nav.textContent="";
  for(const [name,path] of Object.entries(info.pages||{})){const link=document.createElement("a");link.href=path;link.textContent=name.toUpperCase();if(name==="scpi")link.className="active";nav.appendChild(link)}
  state.className="status online";stateText.textContent="device online";
- document.title="Pico I/O Bridge - "+model+" - SCPI";
+ document.title="Pico I/O Fruit Jam - "+model+" - SCPI";
 }).catch(()=>{state.className="status offline";stateText.textContent="identity unavailable"});
 </script>
 </body>

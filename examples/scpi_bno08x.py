@@ -1,4 +1,4 @@
-"""Read motion and orientation using Pico I/O Bridge and a BNO08x IMU.
+"""Read motion and orientation using Pico I/O Fruit Jam and a BNO08x IMU.
 
 Install the required packages with:
 

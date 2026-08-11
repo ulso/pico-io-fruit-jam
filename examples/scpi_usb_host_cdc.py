@@ -1,4 +1,4 @@
-"""Send one text command through the Pico I/O Bridge PIO USB CDC host.
+"""Send one text command through the Pico I/O Fruit Jam PIO USB CDC host.
 
 No third-party Python packages are required.
 

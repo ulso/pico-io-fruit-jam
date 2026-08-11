@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pico I/O Bridge</title>
+<title>Pico I/O Fruit Jam</title>
 <link rel="icon" href="data:,">
 <style>
 :root{color-scheme:light dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -38,7 +38,7 @@ pre{box-sizing:border-box;width:100%;min-height:140px;max-height:260px;overflow:
 <main>
 <header>
 <div>
-<h1 id="pageTitle">Pico I/O Bridge</h1>
+<h1 id="pageTitle">Pico I/O Fruit Jam</h1>
 <nav id="interfaceNav" class="tabs"><a class="active" href="/i2c.html">I2C</a></nav>
 </div>
 <div id="status" class="status bad"><span class="dot"></span><span id="statusText">disconnected</span></div>
@@ -161,7 +161,7 @@ readBtn.onclick=()=>{try{send({type:"i2c.read",bus:0,address:address(),length:re
 writeBtn.onclick=()=>{try{send({type:"i2c.write",bus:0,address:address(),data:writeData()})}catch(error){log("! "+error.message)}};
 writeReadBtn.onclick=()=>{try{send({type:"i2c.write_read",bus:0,address:address(),write:writeData(),readLength:readLength()})}catch(error){log("! "+error.message)}};
 clearBtn.onclick=()=>{logEl.textContent="";devicesEl.textContent="";deviceCountEl.textContent="0"};
-fetch("/api/status").then(response=>response.json()).then(status=>{if(status.board){const title="Pico I/O Bridge - "+status.board;pageTitle.textContent=title;document.title=title}interfaceNav.textContent="";for(const [name,path] of Object.entries(status.pages||{})){const link=document.createElement("a");link.href=path;link.textContent=name.toUpperCase();if(name==="i2c")link.className="active";interfaceNav.appendChild(link)}}).catch(()=>{});
+fetch("/api/status").then(response=>response.json()).then(status=>{if(status.board){const title="Pico I/O Fruit Jam - "+status.board;pageTitle.textContent=title;document.title=title}interfaceNav.textContent="";for(const [name,path] of Object.entries(status.pages||{})){const link=document.createElement("a");link.href=path;link.textContent=name.toUpperCase();if(name==="i2c")link.className="active";interfaceNav.appendChild(link)}}).catch(()=>{});
 log("ready");
 setTimeout(connect,100);
 </script>

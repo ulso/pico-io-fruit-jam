@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read the managed HibouAir catalog through pico-io-bridge SCPI."""
+"""Read the managed HibouAir catalog through Pico I/O Fruit Jam SCPI."""
 
 from __future__ import annotations
 

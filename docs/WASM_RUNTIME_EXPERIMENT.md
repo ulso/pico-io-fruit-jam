@@ -1,7 +1,7 @@
 # Fruit Jam WASM runtime experiment
 
-This branch is the first bounded WebAssembly milestone for Pico I/O Bridge. It
-is deliberately separate from the known-good Fruit Jam checkpoint and is not a
+This is the first bounded WebAssembly milestone for Pico I/O Fruit Jam. It is
+deliberately separate from the known-good Fruit Jam checkpoint and is not a
 production app-upload system.
 
 ## What this milestone proves
@@ -38,10 +38,9 @@ The WASM runtime is not enabled by `board-adafruit-fruit-jam` itself. Omitting
 `fruit-jam-wasm-runtime` therefore continues to build the checkpoint behavior
 without wasmi.
 
-This experimental branch remains Fruit Jam-only. It inherits the checkpoint's
-hub integration unchanged; that code still needs a separate `cfg` cleanup and
-RP2040 regression pass before anything is considered for `main`. The Wasmi
-feature itself is compile-time restricted to `board-adafruit-fruit-jam`.
+This project and experiment are Fruit Jam-only. The Wasmi feature is
+compile-time restricted to `board-adafruit-fruit-jam` and the hub integration
+remains unchanged when the runtime is omitted.
 
 ### Optional SD/FAT32 guest source
 
@@ -106,7 +105,7 @@ The derived 2,333,184-byte RP2350 ARM Secure UF2 has SHA-256
 and was generated with:
 
 ```console
-picotool uf2 convert pico-io-bridge.elf -t elf pico-io-bridge.uf2 -t uf2 \
+picotool uf2 convert pico-io-fruit-jam.elf -t elf pico-io-fruit-jam.uf2 -t uf2 \
   --family rp2350-arm-s --abs-block
 ```
 
@@ -179,4 +178,5 @@ enabled, the system still needs:
 After hardware smoke and USB regression testing, keep one interpreter instance
 on core 0 and drive it cooperatively with resumable fuel. The next host API
 should remain read-only: a sensor snapshot plus start, stop, status and log
-views. LittleFS upload and PSRAM come later.
+views. A staged, authenticated SD installation flow and PSRAM can be evaluated
+later; LittleFS is intentionally not part of the Fruit Jam baseline.

@@ -13,43 +13,19 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build ${{ matrix.label }}
+  firmware:
+    name: Build Fruit Jam (${{ matrix.variant }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - label: Adafruit RP2040 CAN
-            feature: board-adafruit-rp2040-can
-            artifact: pico-io-bridge-adafruit-rp2040-can
-            target: thumbv6m-none-eabi
-            converter: elf2uf2
-          - label: Adafruit Feather RP2040
-            feature: board-adafruit-feather-rp2040
-            artifact: pico-io-bridge-adafruit-feather-rp2040
-            target: thumbv6m-none-eabi
-            converter: elf2uf2
-          - label: Adafruit Feather RP2040 USB Host
-            feature: board-adafruit-rp2040-usb-host
-            artifact: pico-io-bridge-adafruit-rp2040-usb-host
-            target: thumbv6m-none-eabi
-            converter: elf2uf2
-          - label: Adafruit KB2040
-            feature: board-adafruit-kb2040
-            artifact: pico-io-bridge-adafruit-kb2040
-            target: thumbv6m-none-eabi
-            converter: elf2uf2
-          - label: Waveshare RP2350-USB-A
-            feature: board-waveshare-rp2350-usb-a
-            artifact: pico-io-bridge-waveshare-rp2350-usb-a
-            target: thumbv8m.main-none-eabihf
-            converter: picotool
-          - label: Adafruit Fruit Jam RP2350
-            feature: board-adafruit-fruit-jam
-            artifact: pico-io-bridge-adafruit-fruit-jam
-            target: thumbv8m.main-none-eabihf
-            converter: picotool
+          - variant: baseline
+            features: board-adafruit-fruit-jam,fruit-jam-pio-trace
+            artifact: pico-io-fruit-jam
+          - variant: sd-wasm-apps
+            features: board-adafruit-fruit-jam,fruit-jam-pio-trace,fruit-jam-sd-wasm-smoke,fruit-jam-sd-apps
+            artifact: pico-io-fruit-jam-sd-wasm-apps
 
     steps:
       - name: Check out source
@@ -57,22 +33,23 @@ jobs:
 
       - name: Install Rust toolchain
         run: |
-          rustup toolchain install 1.96.0 --profile minimal --target ${{ matrix.target }}
+          rustup toolchain install 1.96.0 \
+            --profile minimal \
+            --component rust-src \
+            --target thumbv8m.main-none-eabihf
           rustup default 1.96.0
 
-      - name: Install Arm embedded C compiler
-        if: matrix.target == 'thumbv6m-none-eabi'
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends \
-            gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - name: Check formatting
+        if: matrix.variant == 'baseline'
+        run: cargo fmt --all -- --check
 
-      - name: Install UF2 converter
-        if: matrix.converter == 'elf2uf2'
-        run: cargo install elf2uf2-rs --version 2.2.0 --locked --no-default-features
+      - name: Build firmware
+        run: >-
+          cargo build --locked --release --no-default-features
+          --target thumbv8m.main-none-eabihf
+          --features ${{ matrix.features }}
 
       - name: Install picotool
-        if: matrix.converter == 'picotool'
         run: |
           curl -L --fail --silent --show-error \
             https://github.com/raspberrypi/pico-sdk-tools/releases/download/v2.3.0-0/picotool-2.3.0-x86_64-lin.tar.gz \
@@ -81,26 +58,11 @@ jobs:
           tar -xzf picotool.tar.gz -C tools
           echo "$PWD/tools/picotool" >> "$GITHUB_PATH"
 
-      - name: Build firmware
-        run: >-
-          cargo build --locked --release --no-default-features
-          --target ${{ matrix.target }}
-          --features ${{ matrix.feature }}
-
-      - name: Create RP2040 UF2 image
-        if: matrix.converter == 'elf2uf2'
-        run: |
-          mkdir -p dist
-          elf2uf2-rs \
-            target/${{ matrix.target }}/release/pico-io-bridge \
-            dist/${{ matrix.artifact }}.uf2
-
       - name: Create RP2350 UF2 image
-        if: matrix.converter == 'picotool'
         run: |
           mkdir -p dist
           picotool uf2 convert \
-            target/${{ matrix.target }}/release/pico-io-bridge -t elf \
+            target/thumbv8m.main-none-eabihf/release/pico-io-fruit-jam -t elf \
             dist/${{ matrix.artifact }}.uf2 -t uf2 \
             --family rp2350-arm-s \
             --abs-block
@@ -108,15 +70,68 @@ jobs:
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v7
         with:
-          name: firmware-${{ matrix.feature }}
+          name: firmware-${{ matrix.variant }}
           path: dist/${{ matrix.artifact }}.uf2
+          if-no-files-found: error
+          retention-days: 30
+
+  wasm-assets:
+    name: Verify Rust WASM apps
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Install Rust toolchain
+        run: |
+          rustup toolchain install 1.96.0 \
+            --profile minimal \
+            --component rust-src \
+            --target wasm32-unknown-unknown
+          rustup default 1.96.0
+
+      - name: Test Dioxus panel model
+        run: >-
+          cargo test --locked
+          --manifest-path web-apps/hibouair-panel/Cargo.toml
+          --target x86_64-unknown-linux-gnu
+
+      - name: Rebuild and verify Wasmi smoke guest
+        working-directory: wasm-apps/hello-rust
+        env:
+          RUSTC_BOOTSTRAP: "1"
+        run: |
+          cargo build --locked --release --target wasm32v1-none -Z build-std=core
+          cmp \
+            target/wasm32v1-none/release/pico_io_v1_guest.wasm \
+            ../../assets/wasm/pico_io_v1_guest.wasm
+          echo "f836f80497a429063a38b827a664ab9b44fad28adcef68072b149d97c04dfab7  ../../assets/wasm/pico_io_v1_guest.wasm" \
+            | sha256sum --check
+
+      - name: Install Dioxus CLI
+        run: >-
+          cargo install dioxus-cli --version 0.7.3 --locked
+          --target x86_64-unknown-linux-gnu
+
+      - name: Build Dioxus browser app
+        working-directory: web-apps/hibouair-panel
+        run: dx build --web --release --debug-symbols false --locked
+
+      - name: Upload Dioxus browser app
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-app-hibouair
+          path: web-apps/hibouair-panel/target/dx/pico-io-hibouair-panel/release/web/public
           if-no-files-found: error
           retention-days: 30
 
   release:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/')
-    needs: build
+    needs:
+      - firmware
+      - wasm-assets
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -129,11 +144,11 @@ jobs:
         shell: bash
         run: |
           if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Release tags must use the form vX.Y.Z (for example v0.1.0)." >&2
+            echo "Release tags must use the form vX.Y.Z (for example v0.2.0)." >&2
             exit 1
           fi
 
-      - name: Download all firmware images
+      - name: Download firmware images
         uses: actions/download-artifact@v8
         with:
           pattern: firmware-*

@@ -1,4 +1,4 @@
-"""Measure distance using Pico I/O Bridge and a VL53L4CD sensor.
+"""Measure distance using Pico I/O Fruit Jam and a VL53L4CD sensor.
 
 Install the required packages with:
 

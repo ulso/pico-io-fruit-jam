@@ -1,5 +1,5 @@
 function scpi_usb_host_p8055(host, sample_count, pulse_output, pulse_seconds, port)
-  % Read and optionally exercise a P8055 through Pico I/O Bridge SCPI.
+  % Read and optionally exercise a P8055 through Pico I/O Fruit Jam SCPI.
   %
   % The default run is read-only:
   %   scpi_usb_host_p8055

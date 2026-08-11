@@ -1,6 +1,6 @@
 # HibouAir Dioxus panel
 
-This is the first browser-Wasm panel experiment for Pico I/O Bridge. It is a
+This is the first browser-Wasm panel experiment for Pico I/O Fruit Jam. It is a
 client-only Dioxus 0.7.3 application which polls the existing read-only
 `/api/usb-host/status` endpoint every two seconds and reproduces the current
 HibouAir sensor cards.

@@ -1,4 +1,4 @@
-"""Query Pico I/O Bridge over SCPI-RAW using PyVISA.
+"""Query Pico I/O Fruit Jam over SCPI-RAW using PyVISA.
 
 Install the required packages with:
     python3 -m pip install pyvisa pyvisa-py

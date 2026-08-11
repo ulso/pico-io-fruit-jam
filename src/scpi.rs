@@ -7,9 +7,6 @@ use embassy_rp::adc::{Adc, Async, Channel, Config, InterruptHandler};
 use embassy_rp::bind_interrupts;
 use embassy_rp::gpio::Pull;
 use embassy_rp::peripherals::{ADC, ADC_TEMP_SENSOR};
-#[cfg(not(feature = "board-adafruit-fruit-jam"))]
-use embassy_rp::peripherals::{PIN_26, PIN_27, PIN_28, PIN_29};
-#[cfg(feature = "board-adafruit-fruit-jam")]
 use embassy_rp::peripherals::{PIN_40, PIN_41, PIN_42, PIN_43};
 use embassy_time::{Duration, Timer};
 use microscpi::{
@@ -535,22 +532,10 @@ bind_interrupts!(struct AdcIrqs {
     ADC_IRQ_FIFO => InterruptHandler;
 });
 
-#[cfg(feature = "board-adafruit-fruit-jam")]
 type AdcPin0 = PIN_40;
-#[cfg(feature = "board-adafruit-fruit-jam")]
 type AdcPin1 = PIN_41;
-#[cfg(feature = "board-adafruit-fruit-jam")]
 type AdcPin2 = PIN_42;
-#[cfg(feature = "board-adafruit-fruit-jam")]
 type AdcPin3 = PIN_43;
-#[cfg(not(feature = "board-adafruit-fruit-jam"))]
-type AdcPin0 = PIN_26;
-#[cfg(not(feature = "board-adafruit-fruit-jam"))]
-type AdcPin1 = PIN_27;
-#[cfg(not(feature = "board-adafruit-fruit-jam"))]
-type AdcPin2 = PIN_28;
-#[cfg(not(feature = "board-adafruit-fruit-jam"))]
-type AdcPin3 = PIN_29;
 
 pub(crate) struct Hardware {
     adc: Peri<'static, ADC>,

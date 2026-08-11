@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Send one SCPI query through the Pico I/O Bridge USBTMC socket."""
+"""Send one SCPI query through the Pico I/O Fruit Jam USBTMC socket."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import sys
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Query a USBTMC instrument connected to Pico I/O Bridge"
+        description="Query a USBTMC instrument connected to Pico I/O Fruit Jam"
     )
     parser.add_argument("--host", required=True, help="UID-suffixed hostname or IP address")
     parser.add_argument("--port", type=int, default=5026)

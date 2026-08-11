@@ -1,4 +1,4 @@
-"""Measure temperature using Pico I/O Bridge and a PCT2075 sensor.
+"""Measure temperature using Pico I/O Fruit Jam and a PCT2075 sensor.
 
 Install the required packages with:
 

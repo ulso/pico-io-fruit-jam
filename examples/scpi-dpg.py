@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Discover Pico I/O Bridges and read a selected ADC channel with PyVISA."""
+"""Discover Pico I/O Fruit Jam and read a selected ADC channel with PyVISA."""
 
 from __future__ import annotations
 
@@ -43,16 +43,16 @@ def display_name(service_name: str) -> str:
     return service_name
 
 
-def is_pico_io_bridge(service_name: str) -> bool:
-    """Recognise the HTTP instance names advertised by pico-io-bridge."""
-    return display_name(service_name).lower().startswith("pico i/o bridge")
+def is_pico_io_fruit_jam(service_name: str) -> bool:
+    """Recognise the HTTP instance names advertised by Pico I/O Fruit Jam."""
+    return display_name(service_name).lower().startswith("pico i/o fruit jam")
 
 
 class BridgeServiceListener(ServiceListener):
     """Maintain a thread-safe catalog from Zeroconf callback threads."""
 
     def _store(self, zc: Zeroconf, type_: str, name: str) -> None:
-        if not is_pico_io_bridge(name):
+        if not is_pico_io_fruit_jam(name):
             return
 
         info: ServiceInfo | None = zc.get_service_info(type_, name, timeout=2000)
@@ -225,7 +225,7 @@ def refresh_bridge_list() -> None:
     dpg.set_value("channel_combo", "")
     if not names:
         dpg.set_value("device_combo", "")
-        dpg.set_value("status_text", "Searching for Pico I/O Bridge devices...")
+        dpg.set_value("status_text", "Searching for Pico I/O Fruit Jam...")
         return
 
     selected = names[0]
@@ -235,17 +235,17 @@ def refresh_bridge_list() -> None:
 
 def create_gui() -> None:
     dpg.create_context()
-    dpg.create_viewport(title="Pico I/O Bridge · PyVISA", width=620, height=330)
+    dpg.create_viewport(title="Pico I/O Fruit Jam · PyVISA", width=620, height=330)
 
     with dpg.window(label="Instrument Panel", width=600, height=290):
         dpg.add_combo(
-            label="Pico I/O Bridge",
+            label="Pico I/O Fruit Jam",
             tag="device_combo",
             items=[],
             width=390,
             callback=trigger_connect,
         )
-        dpg.add_text("Searching for Pico I/O Bridge devices...", tag="status_text")
+        dpg.add_text("Searching for Pico I/O Fruit Jam...", tag="status_text")
         dpg.add_spacer(height=10)
         dpg.add_combo(
             label="ADC channel",

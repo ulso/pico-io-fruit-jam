@@ -1,4 +1,4 @@
-"""Read an Adafruit seesaw rotary encoder using Pico I/O Bridge.
+"""Read an Adafruit seesaw rotary encoder using Pico I/O Fruit Jam.
 
 Install the required packages with:
 

@@ -1,4 +1,4 @@
-"""Measure environmental values using Pico I/O Bridge and a BME688 sensor.
+"""Measure environmental values using Pico I/O Fruit Jam and a BME688 sensor.
 
 Install the required packages with:
 

@@ -51,7 +51,7 @@ fn App() -> Element {
         main { class: "page",
             header { class: "pageHeader",
                 div {
-                    p { class: "eyebrow", "Pico I/O Bridge app" }
+                    p { class: "eyebrow", "Pico I/O Fruit Jam app" }
                     h1 { "HibouAir Sensors" }
                 }
                 p { class: "statusDetail", "Dioxus · updates every 2 seconds" }
@@ -69,7 +69,7 @@ fn App() -> Element {
                     p { class: "notice", "No BleuIO dongle is currently available." }
                 },
                 None => rsx! {
-                    p { class: "notice", "Loading Pico I/O Bridge status…" }
+                    p { class: "notice", "Loading Pico I/O Fruit Jam status…" }
                 },
             }
         }

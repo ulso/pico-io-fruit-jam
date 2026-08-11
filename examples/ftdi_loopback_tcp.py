@@ -24,7 +24,7 @@ def receive_exact(connection: socket.socket, expected: int) -> bytes:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Test a TXD-RXD loopback on an FTDI adapter connected to pico-io-bridge"
+        description="Test a TXD-RXD loopback on an FTDI adapter connected to Pico I/O Fruit Jam"
     )
     parser.add_argument("--host", required=True, help="UID-suffixed hostname or IP address")
     parser.add_argument("--port", type=int, default=7000)

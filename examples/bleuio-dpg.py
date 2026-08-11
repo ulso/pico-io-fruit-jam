@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Discover a BleuIO-equipped Pico I/O Bridge and display one HibouAir sensor."""
+"""Discover Pico I/O Fruit Jam with BleuIO and display one HibouAir sensor."""
 
 from __future__ import annotations
 
@@ -68,15 +68,15 @@ def service_display_name(service_name: str) -> str:
     return service_name[: -len(suffix)] if service_name.endswith(suffix) else service_name
 
 
-def is_pico_io_bridge(service_name: str) -> bool:
-    return service_display_name(service_name).lower().startswith("pico i/o bridge")
+def is_pico_io_fruit_jam(service_name: str) -> bool:
+    return service_display_name(service_name).lower().startswith("pico i/o fruit jam")
 
 
 class BridgeListener(ServiceListener):
     """Collect HTTP advertisements without touching Dear PyGui from this thread."""
 
     def _store(self, zc: Zeroconf, type_: str, name: str) -> None:
-        if not is_pico_io_bridge(name):
+        if not is_pico_io_fruit_jam(name):
             return
         info: ServiceInfo | None = zc.get_service_info(type_, name, timeout=2000)
         if info is None or not info.server:
@@ -269,7 +269,7 @@ def update_bridge_combo() -> None:
     if names:
         dpg.set_value("status_text", "BleuIO found; reading the sensor catalog...")
     else:
-        dpg.set_value("status_text", "Searching for a Pico I/O Bridge with BleuIO...")
+        dpg.set_value("status_text", "Searching for Pico I/O Fruit Jam with BleuIO...")
 
 
 def update_sensor_combo() -> None:
@@ -403,13 +403,13 @@ def create_reading_slots() -> None:
 
 def create_gui() -> None:
     dpg.create_context()
-    dpg.create_viewport(title="Pico I/O Bridge · BleuIO HibouAir", width=780, height=650)
+    dpg.create_viewport(title="Pico I/O Fruit Jam · BleuIO HibouAir", width=780, height=650)
 
     with dpg.window(label="BleuIO · HibouAir sensor", width=760, height=610):
-        dpg.add_text("Pico I/O Bridge · BleuIO", color=(90, 210, 130))
+        dpg.add_text("Pico I/O Fruit Jam · BleuIO", color=(90, 210, 130))
         dpg.add_spacer(height=3)
         dpg.add_combo(
-            label="Pico I/O Bridge",
+            label="Pico I/O Fruit Jam",
             tag="bridge_combo",
             width=480,
             items=[],
@@ -422,7 +422,7 @@ def create_gui() -> None:
             items=[],
             callback=on_sensor_selected,
         )
-        dpg.add_text("Searching for a Pico I/O Bridge with BleuIO...", tag="status_text")
+        dpg.add_text("Searching for Pico I/O Fruit Jam with BleuIO...", tag="status_text")
         dpg.add_separator()
 
         with dpg.child_window(height=410, border=True):

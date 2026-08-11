@@ -1,4 +1,4 @@
-"""Send bytes through the Pico I/O Bridge raw USB-serial TCP port.
+"""Send bytes through the Pico I/O Fruit Jam raw USB-serial TCP port.
 
 No third-party Python packages are required. The default request is ``AT``
 followed by CR, which is suitable for a connected BleuIO. For that exact
@@ -183,7 +183,7 @@ def print_exchange(
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=(
-            "Send bytes to a CDC-ACM device through the Pico I/O Bridge "
+            "Send bytes to a CDC-ACM device through Pico I/O Fruit Jam "
             "raw TCP port."
         )
     )

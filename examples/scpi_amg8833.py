@@ -1,4 +1,4 @@
-"""Read an AMG8833 thermal frame through Pico I/O Bridge and PyVISA.
+"""Read an AMG8833 thermal frame through Pico I/O Fruit Jam and PyVISA.
 
 Install the required packages with:
 

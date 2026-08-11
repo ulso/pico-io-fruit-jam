@@ -1,17 +1,14 @@
-"""Shared connection selection for Pico I/O Bridge SCPI examples."""
+"""Shared connection selection for Pico I/O Fruit Jam SCPI examples."""
 
 BOARD_HOST_PREFIXES = (
-    ("RP2040 CAN Bus Feather", "pico-io-can-feather"),
-    ("Feather RP2040", "pico-io-feather"),
-    ("Feather RP2040 USB Host", "pico-io-usb-host"),
-    ("KB2040", "pico-io-kb2040"),
+    ("Adafruit Fruit Jam", "pico-io-fruit-jam"),
 )
 SCPI_PORT = 5025
 
 
 def select_visa_resource() -> str:
     """Prompt for a board and return its PyVISA socket resource."""
-    print("Select Pico I/O Bridge board:")
+    print("Select Pico I/O Fruit Jam host:")
     for number, (name, prefix) in enumerate(BOARD_HOST_PREFIXES, start=1):
         print(f"  {number}. {name} ({prefix}-<uid6>.local)")
     custom_number = len(BOARD_HOST_PREFIXES) + 1

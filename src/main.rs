@@ -6,11 +6,6 @@
 #[cfg(feature = "mdns")]
 extern crate alloc;
 
-#[cfg(all(feature = "can", not(any(feature = "mcp2515", feature = "mcp25625"))))]
-compile_error!("the can feature requires one controller feature: mcp2515 or mcp25625");
-#[cfg(all(feature = "mcp2515", feature = "mcp25625"))]
-compile_error!("mcp2515 and mcp25625 are mutually exclusive");
-
 #[cfg(feature = "i2c")]
 mod amg8833;
 #[cfg(feature = "pio-usb-host")]
@@ -22,8 +17,6 @@ mod bme688;
 #[cfg(feature = "i2c")]
 mod bno08x;
 mod board;
-#[cfg(feature = "can")]
-mod can;
 #[cfg(feature = "i2c")]
 mod devices;
 #[cfg(feature = "dhcp-server")]
@@ -31,12 +24,10 @@ mod dhcp;
 mod http;
 #[cfg(feature = "i2c")]
 mod i2c;
-#[cfg(any(feature = "can", feature = "i2c"))]
+#[cfg(feature = "i2c")]
 mod json;
 #[cfg(feature = "i2c")]
 mod lc709203f;
-#[cfg(feature = "local-apps")]
-mod local_apps;
 #[cfg(feature = "mdns")]
 mod mdns;
 mod network;
@@ -53,7 +44,7 @@ mod seesaw_encoder;
 mod usb_host;
 #[cfg(feature = "fruit-jam-wasm-runtime")]
 mod wasm_runtime;
-#[cfg(any(feature = "can", feature = "i2c", feature = "pio-usb-host"))]
+#[cfg(any(feature = "i2c", feature = "pio-usb-host"))]
 mod websocket;
 #[cfg(feature = "pio-usb-host")]
 mod wispy;
@@ -66,8 +57,6 @@ use embassy_net::{
     StaticConfigV6,
 };
 use embassy_rp::bind_interrupts;
-#[cfg(not(feature = "rp2350-board"))]
-use embassy_rp::flash::Flash;
 use embassy_rp::peripherals::USB;
 use embassy_rp::usb::{Driver, InterruptHandler};
 use embassy_time::{Duration, Timer};
@@ -92,7 +81,7 @@ pub(crate) const SCPI_PORT: u16 = 5025;
 pub(crate) const USB_SERIAL_PORT: u16 = 7000;
 #[cfg(feature = "pio-usb-host")]
 pub(crate) const USBTMC_PORT: u16 = 5026;
-pub(crate) const MANUFACTURER: &str = "Pico I/O Bridge Project";
+pub(crate) const MANUFACTURER: &str = "Pico I/O Fruit Jam Project";
 pub(crate) const FIRMWARE_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub(crate) const WS_TIMEOUT: Duration = Duration::from_secs(20);
 pub(crate) const WS_KEEPALIVE: Duration = Duration::from_secs(5);
@@ -210,7 +199,7 @@ async fn main(spawner: Spawner) {
         }
     }
 
-    uart.blocking_write(b"pico-io-bridge boot\r\n").unwrap();
+    uart.blocking_write(b"pico-io-fruit-jam boot\r\n").unwrap();
 
     // The first WASM milestone runs synchronously before the core 1 USB-host
     // executor is started. This proves parsing, linking, bounded execution and
@@ -257,20 +246,6 @@ async fn main(spawner: Spawner) {
         }
     }
 
-    #[cfg(not(feature = "rp2350-board"))]
-    let mut flash = Flash::<_, _, { board::FLASH_SIZE }>::new_blocking(flash);
-    #[cfg(not(feature = "rp2350-board"))]
-    let mut flash_uid = [0; FLASH_UID_BYTES];
-    #[cfg(not(feature = "rp2350-board"))]
-    if flash.blocking_unique_id(&mut flash_uid).is_err() {
-        flash_uid = *b"pico-io!";
-        warn!("flash unique ID read failed, using fallback identity seed");
-    }
-    #[cfg(feature = "local-apps")]
-    local_apps::init(flash).await;
-    #[cfg(all(not(feature = "local-apps"), not(feature = "rp2350-board")))]
-    let _ = flash;
-    #[cfg(feature = "rp2350-board")]
     let flash_uid = match embassy_rp::otp::get_chipid() {
         Ok(chip_id) => chip_id.to_be_bytes(),
         Err(_) => {
@@ -278,7 +253,6 @@ async fn main(spawner: Spawner) {
             *b"pico-io!"
         }
     };
-    #[cfg(feature = "rp2350-board")]
     let _ = flash;
 
     static USB_SERIAL: StaticCell<[u8; USB_SERIAL_BYTES]> = StaticCell::new();
@@ -378,10 +352,7 @@ async fn main(spawner: Spawner) {
     for _ in 0..HTTP_SOCKETS {
         spawner.spawn(http::http_task(stack, usb_serial).unwrap());
     }
-    #[cfg(feature = "pio-usb-host")]
     interfaces.spawn(spawner, stack, usb_serial, core1);
-    #[cfg(not(feature = "pio-usb-host"))]
-    interfaces.spawn(spawner, stack, usb_serial);
 
     #[cfg(feature = "dhcp-server")]
     info!(

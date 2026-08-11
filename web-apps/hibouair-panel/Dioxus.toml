@@ -3,5 +3,5 @@ name = "pico-io-hibouair-panel"
 default_platform = "web"
 
 [web.app]
-title = "Pico I/O Bridge — HibouAir"
+title = "Pico I/O Fruit Jam — HibouAir"
 base_path = "apps/hibouair"

@@ -1,8 +1,8 @@
-//! PIO USB root-port manager for supported RP2040 and RP2350 board profiles.
+//! PIO USB root-port manager for the Adafruit Fruit Jam.
 //!
 //! This task is the sole owner of enumeration, device addresses, CDC-ACM
 //! pipes, and product-specific HID pipes. SCPI exchanges and completed Wi-Spy
-//! sweeps cross to core 0 through bounded state or messages; GP13 remains
+//! sweeps cross to core 0 through bounded state or messages; GP29 remains
 //! exclusively owned by the board's existing `StatusIndicator`.
 
 use core::future::Future;
@@ -15,25 +15,12 @@ use embassy_net::tcp::{TcpReader, TcpSocket, TcpWriter};
 use embassy_rp::Peri;
 use embassy_rp::bind_interrupts;
 use embassy_rp::dma::InterruptHandler as DmaInterruptHandler;
-#[cfg(any(
-    feature = "board-adafruit-rp2040-usb-host",
-    feature = "board-adafruit-fruit-jam"
-))]
 use embassy_rp::gpio::{Level, Output};
 use embassy_rp::interrupt::{self, InterruptExt, Priority};
-#[cfg(feature = "board-adafruit-fruit-jam")]
 use embassy_rp::pac;
-#[cfg(all(feature = "board-adafruit-fruit-jam", feature = "fruit-jam-pio-trace"))]
+#[cfg(feature = "fruit-jam-pio-trace")]
 use embassy_rp::peripherals::PIN_6;
-use embassy_rp::peripherals::{DMA_CH0, PIO0, PIO1};
-#[cfg(feature = "board-adafruit-fruit-jam")]
-use embassy_rp::peripherals::{PIN_1, PIN_2, PIN_11};
-#[cfg(feature = "board-waveshare-rp2350-usb-a")]
-use embassy_rp::peripherals::{PIN_12, PIN_13};
-#[cfg(feature = "board-adafruit-rp2040-usb-host")]
-use embassy_rp::peripherals::{PIN_16, PIN_17, PIN_18};
-#[cfg(feature = "board-cytron-motion-2350-pro")]
-use embassy_rp::peripherals::{PIN_24, PIN_25};
+use embassy_rp::peripherals::{DMA_CH0, PIN_1, PIN_2, PIN_11, PIO0, PIO1};
 use embassy_rp::pio::InterruptHandler as PioInterruptHandler;
 use embassy_rp_pio_usb_host::audio::{
     AudioError, AudioInputInterface, CAPTURE_PACKET_CAPACITY,
@@ -54,17 +41,10 @@ use embassy_rp_pio_usb_host::host::{
     DeviceEvent, Direction, EndpointInfo, EndpointType, HostError, PipeError, Speed,
     UsbHostAllocator, UsbHostController, UsbPipe, pipe,
 };
-#[cfg(feature = "board-adafruit-rp2040-usb-host")]
-use embassy_rp_pio_usb_host::pio_host::rp2040::Rp2040PioEngine as BoardPioEngine;
 use embassy_rp_pio_usb_host::pio_host::rp2040::{
     BadResponseDiagnostic, BadResponseSite, HandshakeFailure, RootLineDiagnostic,
     root_line_diagnostic,
 };
-#[cfg(any(
-    feature = "board-waveshare-rp2350-usb-a",
-    feature = "board-cytron-motion-2350-pro",
-    feature = "board-adafruit-fruit-jam"
-))]
 use embassy_rp_pio_usb_host::pio_host::rp2350::Rp2350PioEngine as BoardPioEngine;
 use embassy_rp_pio_usb_host::pio_host::{PioHostState, snapshot_in_pipe_progress_diagnostics};
 use embassy_rp_pio_usb_host::usb::{CdcLineCoding, ConfigurationError};
@@ -77,20 +57,8 @@ use embassy_sync::channel::Channel;
 use embassy_sync::mutex::Mutex;
 use embassy_sync::signal::Signal;
 use embassy_time::{Duration, Instant, Ticker, Timer, with_timeout};
-#[cfg(any(
-    feature = "board-adafruit-fruit-jam",
-    feature = "board-cytron-motion-2350-pro"
-))]
 use embassy_usb_host::class::hub::{HubEvent, HubHandler};
-#[cfg(any(
-    feature = "board-adafruit-fruit-jam",
-    feature = "board-cytron-motion-2350-pro"
-))]
 use embassy_usb_host::control::{ControlType, Recipient, RequestType, SetupPacket};
-#[cfg(any(
-    feature = "board-adafruit-fruit-jam",
-    feature = "board-cytron-motion-2350-pro"
-))]
 use embassy_usb_host::handler::{HandlerEvent, RegisterError};
 use embassy_usb_host::{BusController, BusRoute, BusState, EnumerationError};
 use portable_atomic::{AtomicU32, Ordering};
@@ -110,26 +78,16 @@ const COMMAND_TIMEOUT: Duration = Duration::from_secs(4);
 const EXCHANGE_COMMAND_TIMEOUT: Duration = Duration::from_secs(18);
 const CLASS_CONTROL_TIMEOUT: Duration = Duration::from_secs(2);
 
-#[cfg(any(
-    feature = "board-adafruit-fruit-jam",
-    feature = "board-cytron-motion-2350-pro"
-))]
 #[derive(Clone, Copy)]
 struct HubPortState {
     connected: bool,
     speed: Speed,
     connection_changed: bool,
     enabled: bool,
-    resetting: bool,
-    reset_changed: bool,
     raw_status: u16,
     raw_change: u16,
 }
 
-#[cfg(any(
-    feature = "board-adafruit-fruit-jam",
-    feature = "board-cytron-motion-2350-pro"
-))]
 async fn read_hub_port_state<P>(pipe: &mut P, port: u8) -> Result<HubPortState, HostError>
 where
     P: UsbPipe<pipe::Control, pipe::InOut>,
@@ -161,17 +119,11 @@ where
         speed,
         connection_changed: change & 1 != 0,
         enabled: status & (1 << 1) != 0,
-        resetting: status & (1 << 4) != 0,
-        reset_changed: change & (1 << 4) != 0,
         raw_status: status,
         raw_change: change,
     })
 }
 
-#[cfg(any(
-    feature = "board-adafruit-fruit-jam",
-    feature = "board-cytron-motion-2350-pro"
-))]
 async fn clear_hub_port_changes<P>(
     pipe: &mut P,
     port: u8,
@@ -191,10 +143,6 @@ where
     Ok(())
 }
 
-#[cfg(any(
-    feature = "board-adafruit-fruit-jam",
-    feature = "board-cytron-motion-2350-pro"
-))]
 async fn set_hub_port_feature<P>(
     pipe: &mut P,
     port: u8,
@@ -223,61 +171,6 @@ where
     Ok(())
 }
 
-#[cfg(feature = "board-cytron-motion-2350-pro")]
-async fn power_cycle_external_hub_ports<P>(pipe: &mut P) -> Result<(), HostError>
-where
-    P: UsbPipe<pipe::Control, pipe::InOut>,
-{
-    // The Cytron diagnostic setup can remain powered while firmware is
-    // reflashed through the debug probe. Remove downstream port power long
-    // enough to force attached devices back to USB address zero, then honour
-    // the Plexgear hub's 100 ms bPwrOn2PwrGood interval with ample margin.
-    for port in 0_u8..4 {
-        // PORT_POWER
-        set_hub_port_feature(pipe, port, false, 8).await?;
-    }
-    Timer::after_millis(250).await;
-
-    for port in 0_u8..4 {
-        // PORT_POWER
-        set_hub_port_feature(pipe, port, true, 8).await?;
-    }
-    Timer::after_millis(250).await;
-    Ok(())
-}
-
-#[cfg(any(
-    feature = "board-adafruit-fruit-jam",
-    feature = "board-cytron-motion-2350-pro"
-))]
-async fn reset_hub_port<P>(pipe: &mut P, port: u8) -> Result<HubPortState, HostError>
-where
-    P: UsbPipe<pipe::Control, pipe::InOut>,
-{
-    // Follow the USB hub sequence used by both TinyUSB and Embassy:
-    // C_PORT_CONNECTION is acknowledged by the event handler before reset,
-    // then the port is held in reset for the standard 50 ms interval before
-    // address-zero traffic is attempted.
-    set_hub_port_feature(pipe, port, true, 4).await?;
-    Timer::after_millis(50).await;
-    let mut state = read_hub_port_state(pipe, port).await?;
-    for _ in 0..25 {
-        if !state.resetting && state.reset_changed {
-            break;
-        }
-        Timer::after_millis(2).await;
-        state = read_hub_port_state(pipe, port).await?;
-    }
-
-    if state.reset_changed {
-        // C_PORT_RESET
-        set_hub_port_feature(pipe, port, false, 20).await?;
-    }
-
-    Timer::after_millis(10).await;
-    state = read_hub_port_state(pipe, port).await?;
-    Ok(state)
-}
 const TRANSFER_TIMEOUT: Duration = Duration::from_secs(2);
 const EXCHANGE_FIRST_RESPONSE_TIMEOUT: Duration = Duration::from_secs(10);
 const EXCHANGE_IDLE_TIMEOUT: Duration = Duration::from_millis(50);
@@ -317,94 +210,6 @@ fn configure_host_interrupt_priorities() {
     );
 }
 
-#[cfg(feature = "board-adafruit-rp2040-usb-host")]
-pub(crate) struct Hardware {
-    pio0: Peri<'static, PIO0>,
-    pio1: Peri<'static, PIO1>,
-    dma_ch0: Peri<'static, DMA_CH0>,
-    dp: Peri<'static, PIN_16>,
-    dm: Peri<'static, PIN_17>,
-    vbus_enable: Peri<'static, PIN_18>,
-}
-
-#[cfg(feature = "board-adafruit-rp2040-usb-host")]
-impl Hardware {
-    pub(crate) fn new(
-        pio0: Peri<'static, PIO0>,
-        pio1: Peri<'static, PIO1>,
-        dma_ch0: Peri<'static, DMA_CH0>,
-        dp: Peri<'static, PIN_16>,
-        dm: Peri<'static, PIN_17>,
-        vbus_enable: Peri<'static, PIN_18>,
-    ) -> Self {
-        Self {
-            pio0,
-            pio1,
-            dma_ch0,
-            dp,
-            dm,
-            vbus_enable,
-        }
-    }
-}
-
-#[cfg(feature = "board-cytron-motion-2350-pro")]
-pub(crate) struct Hardware {
-    pio0: Peri<'static, PIO0>,
-    pio1: Peri<'static, PIO1>,
-    dma_ch0: Peri<'static, DMA_CH0>,
-    dp: Peri<'static, PIN_24>,
-    dm: Peri<'static, PIN_25>,
-}
-
-#[cfg(feature = "board-cytron-motion-2350-pro")]
-impl Hardware {
-    pub(crate) fn new(
-        pio0: Peri<'static, PIO0>,
-        pio1: Peri<'static, PIO1>,
-        dma_ch0: Peri<'static, DMA_CH0>,
-        dp: Peri<'static, PIN_24>,
-        dm: Peri<'static, PIN_25>,
-    ) -> Self {
-        Self {
-            pio0,
-            pio1,
-            dma_ch0,
-            dp,
-            dm,
-        }
-    }
-}
-
-#[cfg(feature = "board-waveshare-rp2350-usb-a")]
-pub(crate) struct Hardware {
-    pio0: Peri<'static, PIO0>,
-    pio1: Peri<'static, PIO1>,
-    dma_ch0: Peri<'static, DMA_CH0>,
-    dp: Peri<'static, PIN_12>,
-    dm: Peri<'static, PIN_13>,
-}
-
-#[cfg(feature = "board-waveshare-rp2350-usb-a")]
-impl Hardware {
-    pub(crate) fn new(
-        pio0: Peri<'static, PIO0>,
-        pio1: Peri<'static, PIO1>,
-        dma_ch0: Peri<'static, DMA_CH0>,
-        dp: Peri<'static, PIN_12>,
-        dm: Peri<'static, PIN_13>,
-    ) -> Self {
-        Self {
-            pio0,
-            pio1,
-            dma_ch0,
-            dp,
-            dm,
-        }
-    }
-}
-
-#[cfg(feature = "board-adafruit-fruit-jam")]
 pub(crate) struct Hardware {
     pio0: Peri<'static, PIO0>,
     pio1: Peri<'static, PIO1>,
@@ -416,7 +221,6 @@ pub(crate) struct Hardware {
     vbus_enable: Peri<'static, PIN_11>,
 }
 
-#[cfg(feature = "board-adafruit-fruit-jam")]
 impl Hardware {
     pub(crate) fn new(
         pio0: Peri<'static, PIO0>,
@@ -2723,10 +2527,6 @@ async fn root_port_monitor<'d>(host_state: &PioHostState<BoardPioEngine<'d>>) {
 
 async fn run(hardware: Hardware) {
     configure_host_interrupt_priorities();
-    #[cfg(any(
-        feature = "board-adafruit-rp2040-usb-host",
-        feature = "board-adafruit-fruit-jam"
-    ))]
     let mut vbus_enable = Output::new(hardware.vbus_enable, Level::Low);
     let engine = BoardPioEngine::new(
         hardware.pio0,
@@ -2748,33 +2548,16 @@ async fn run(hardware: Hardware) {
     let (mut controller, bus_handle) = embassy_usb_host::bus(controller, &bus_state);
 
     Timer::after_millis(100).await;
-    #[cfg(any(
-        feature = "board-adafruit-rp2040-usb-host",
-        feature = "board-adafruit-fruit-jam"
-    ))]
     vbus_enable.set_high();
     // The Fruit Jam's CH334F hub is part of the root-port hardware rather
     // than a user-pluggable device. Give its oscillator, internal regulator,
     // and upstream pull-up time to settle before the line monitor starts.
-    #[cfg(feature = "board-adafruit-fruit-jam")]
     Timer::after_millis(500).await;
     set_waiting().await;
-    #[cfg(any(
-        feature = "board-adafruit-rp2040-usb-host",
-        feature = "board-adafruit-fruit-jam"
-    ))]
     info!("PIO USB host VBUS enabled");
-    #[cfg(feature = "board-waveshare-rp2350-usb-a")]
-    info!("PIO USB host ready; VBUS is permanently powered from VSYS");
-    #[cfg(feature = "board-cytron-motion-2350-pro")]
-    info!("PIO USB host ready; VBUS is powered by the board");
 
     let application_host_state = &host_state;
     let application = async move {
-        #[cfg(any(
-            feature = "board-adafruit-rp2040-usb-host",
-            feature = "board-adafruit-fruit-jam"
-        ))]
         let _vbus_enable = vbus_enable;
         let mut next_bridge_session = 0_u32;
 
@@ -2808,18 +2591,14 @@ async fn run(hardware: Hardware) {
                     continue;
                 }
             };
-            // Some hubs need more than USB's minimum reset-recovery interval
-            // before accepting the first request on endpoint zero. Direct
-            // devices used by the other board profiles do not need this
-            // board-specific guard time.
-            #[cfg(feature = "board-adafruit-fruit-jam")]
+            // The built-in hub needs more than USB's minimum reset-recovery
+            // interval before accepting the first request on endpoint zero.
             Timer::after_millis(100).await;
             let Some(mut session_generation) = begin_enumeration(host_speed).await else {
                 continue;
             };
             let mut configuration = [0_u8; CONFIG_DESCRIPTOR_CAPACITY];
             let mut reset_retries_remaining = ENUMERATION_RESET_RETRIES;
-            #[cfg(feature = "board-adafruit-fruit-jam")]
             let mut first_ep0_failure_logged = false;
             let (enumeration, configuration_len) = 'enumeration: loop {
                 application_host_state.clear_bad_response_diagnostic().await;
@@ -2831,7 +2610,6 @@ async fn run(hardware: Hardware) {
                     Err(error) => {
                         let bad_response =
                             application_host_state.take_bad_response_diagnostic().await;
-                        #[cfg(feature = "board-adafruit-fruit-jam")]
                         if !first_ep0_failure_logged {
                             first_ep0_failure_logged = true;
                             let rx_exec = pac::PIO1.sm(0).execctrl().read();
@@ -3017,10 +2795,9 @@ async fn run(hardware: Hardware) {
                             continue 'device;
                         }
 
-                        // The failed enumeration has dropped its logical
-                        // control pipe. This root-only backend has no hubs, so
-                        // reclaim the complete address pool before a fresh
-                        // root-port reset.
+                        // The failed root-device enumeration has dropped its
+                        // logical control pipe. Reclaim the complete address
+                        // pool before a fresh root-port reset.
                         for address in 1_u8..=127 {
                             bus_handle.free_address(address);
                         }
@@ -3038,7 +2815,6 @@ async fn run(hardware: Hardware) {
                         warn!("retrying PIO USB enumeration after root-port reset");
                         set_resetting(host_speed).await;
                         controller.controller_mut().bus_reset().await;
-                        #[cfg(feature = "board-adafruit-fruit-jam")]
                         Timer::after_millis(100).await;
                         let Some(next_generation) = begin_enumeration(host_speed).await else {
                             continue 'device;
@@ -3061,10 +2837,6 @@ async fn run(hardware: Hardware) {
                 continue;
             }
 
-            #[cfg(any(
-                feature = "board-adafruit-fruit-jam",
-                feature = "board-cytron-motion-2350-pro"
-            ))]
             let hub_registration = async {
                 for attempt in 1_u8..=3 {
                     match HubHandler::<_, 4>::try_register(&bus_handle, &enumeration).await {
@@ -3117,12 +2889,6 @@ async fn run(hardware: Hardware) {
                 set_waiting_if_current(session_generation).await;
                 info!("PIO USB hub ready at address {}", root_hub_address);
 
-                #[cfg(feature = "board-cytron-motion-2350-pro")]
-                match power_cycle_external_hub_ports(&mut hub_status_pipe).await {
-                    Ok(()) => info!("PIO USB hub downstream ports power-cycled"),
-                    Err(error) => warn!("PIO USB hub port power-cycle failed: {:?}", error),
-                }
-
                 // A device that was already plugged in while the hub ports
                 // were powered does not necessarily produce a fresh
                 // interrupt notification. Read every port once so booting
@@ -3140,8 +2906,8 @@ async fn run(hardware: Hardware) {
                                 port, state.connected, state.speed, state.connection_changed
                             );
                             // Acknowledge every latched port-change bit before
-                            // reset. Power cycling a hub can set enable and
-                            // reset changes in addition to connection.
+                            // reset. Port startup can set enable and reset
+                            // changes in addition to connection.
                             if state.raw_change != 0 {
                                 if let Err(error) = clear_hub_port_changes(
                                     &mut hub_status_pipe,
@@ -3204,74 +2970,10 @@ async fn run(hardware: Hardware) {
                             let mut child_configuration = [0_u8; CONFIG_DESCRIPTOR_CAPACITY];
                             info!("PIO USB hub enumerating downstream port {}", port);
                             application_host_state.clear_bad_response_diagnostic().await;
-                            #[cfg(feature = "board-cytron-motion-2350-pro")]
-                            let port_ready = match with_timeout(
-                                Duration::from_secs(2),
-                                reset_hub_port(&mut hub_status_pipe, port),
-                            )
-                            .await
-                            {
-                                Ok(Ok(state)) => {
-                                    info!(
-                                        "PIO USB hub reset complete on port {}: status={=u16:#06x} change={=u16:#06x} connected={} enabled={}",
-                                        port,
-                                        state.raw_status,
-                                        state.raw_change,
-                                        state.connected,
-                                        state.enabled
-                                    );
-                                    state.connected && state.enabled && !state.resetting
-                                }
-                                Ok(Err(_)) => {
-                                    warn!("PIO USB hub downstream port reset failed");
-                                    false
-                                }
-                                Err(_) => {
-                                    warn!("PIO USB hub downstream port reset timed out");
-                                    false
-                                }
-                            };
-                            #[cfg(feature = "board-cytron-motion-2350-pro")]
-                            if !port_ready {
-                                active_port = None;
-                                continue;
-                            }
-
-                            #[cfg(feature = "board-cytron-motion-2350-pro")]
-                            if let Some(frames) =
-                                application_host_state.try_snapshot_frame_service_diagnostics()
-                            {
-                                info!(
-                                    "PIO USB frames before child EP0: service={} attempts={} ok={} errors={} next={}",
-                                    frames.service_calls,
-                                    frames.marker_attempts,
-                                    frames.marker_successes,
-                                    frames.marker_failures,
-                                    frames.frame_number
-                                );
-                            }
-
-                            #[cfg(feature = "board-cytron-motion-2350-pro")]
-                            let downstream_enumeration = bus_handle
-                                .enumerate(BusRoute::Direct(speed), &mut child_configuration);
-                            #[cfg(not(feature = "board-cytron-motion-2350-pro"))]
                             let downstream_enumeration =
                                 hub.enumerate_port(&mut child_configuration, port, speed);
                             let downstream_result =
                                 with_timeout(Duration::from_secs(8), downstream_enumeration).await;
-                            #[cfg(feature = "board-cytron-motion-2350-pro")]
-                            if let Some(frames) =
-                                application_host_state.try_snapshot_frame_service_diagnostics()
-                            {
-                                info!(
-                                    "PIO USB frames after child EP0: service={} attempts={} ok={} errors={} next={}",
-                                    frames.service_calls,
-                                    frames.marker_attempts,
-                                    frames.marker_successes,
-                                    frames.marker_failures,
-                                    frames.frame_number
-                                );
-                            }
                             let downstream_bad_response =
                                 application_host_state.take_bad_response_diagnostic().await;
                             let downstream_failed = match downstream_result {

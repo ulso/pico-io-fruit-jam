@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pico I/O Bridge - USB Host</title>
+<title>Pico I/O Fruit Jam - USB Host</title>
 <link rel="icon" href="data:,">
 <style>
 :root{color-scheme:light dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -52,7 +52,7 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:#173f73}
 <main>
 <header>
 <div>
-<h1 id="pageTitle">Pico I/O Bridge</h1>
+<h1 id="pageTitle">Pico I/O Fruit Jam</h1>
 <p class="model">PIO USB Host</p>
 </div>
 <div id="status" class="status"><span class="dot"></span><span id="statusText">reading host state</span></div>
@@ -91,9 +91,9 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:#173f73}
 <section class="panel technicalPanel">
 <h2>Host Resources</h2>
 <dl class="facts">
-<dt>Controller</dt><dd id="hostController">RP PIO USB host</dd>
-<dt>Data pins</dt><dd><code id="hostDataPins">-</code></dd>
-<dt>VBUS enable</dt><dd><code id="hostVbus">-</code></dd>
+<dt>Controller</dt><dd id="hostController">RP2350 PIO USB host</dd>
+<dt>Data pins</dt><dd><code id="hostDataPins">D+ GP1 / D− GP2</code></dd>
+<dt>VBUS enable</dt><dd><code id="hostVbus">GP11</code></dd>
 <dt>PIO blocks</dt><dd><code>PIO0 + PIO1</code></dd>
 <dt>DMA</dt><dd><code>DMA_CH0</code></dd>
 <dt>System clock</dt><dd><code>120 MHz</code></dd>
@@ -186,9 +186,6 @@ let audioReconnect=null;
 let audioActive=false;
 let audioMeta=null;
 let audioSpectrumData=null;
-let waveshareHost=false;
-let fruitJamHost=false;
-let cytronHost=false;
 const audioWorkerSource=`
 const N=4096,SAMPLE_RATE=48000,FIRST_BIN=16,LAST_BIN=1536;
 const ring=new Int16Array(N),real=new Float64Array(N),imag=new Float64Array(N),smoothed=new Float32Array(LAST_BIN-FIRST_BIN+1);
@@ -383,7 +380,7 @@ function updateHost(info){
  classEl.textContent=deviceClass(info);
  driverEl.textContent=driverName(info);
  baudRateEl.textContent=isFtdi(info)&&Number(info.ftdiBaudRate)>0?Number(info.ftdiBaudRate).toLocaleString()+" baud":"-";
- vbusEl.textContent=waveshareHost?"Powered from VSYS":cytronHost?"Powered by board":info.phase==="POWER_OFF"?"Off":"Enabled (firmware output)";
+ vbusEl.textContent=info.phase==="POWER_OFF"?"Off":"Enabled on GP11";
  resetCauseEl.textContent=resetCauseLabel(info.resetCause);
  resetCauseEl.className=info.resetCause==="POWER_ON_OR_BROWNOUT"?"stateWait":"";
  const bridge=info.serialBridge||(info.usbHost&&info.usbHost.serialBridge)||{};
@@ -416,13 +413,10 @@ async function poll(){await refresh();setTimeout(poll,pollDelay)}
 refreshBtn.onclick=refresh;
 showTechnical.onchange=()=>{technicalPreference=showTechnical.checked;try{localStorage.setItem("usbHostShowTechnical",String(technicalPreference))}catch(_){ }setTechnicalVisibility(technicalPreference)};
 fetch("/api/status",{cache:"no-store"}).then(response=>response.json()).then(info=>{
- if(info.board){const title="Pico I/O Bridge - "+info.board;pageTitle.textContent=title;document.title=title+" - USB Host"}
- waveshareHost=info.board==="Waveshare RP2350-USB-A";
- fruitJamHost=info.board==="Adafruit Fruit Jam";
- cytronHost=info.board==="Cytron MOTION 2350 Pro";
- hostControllerEl.textContent=(waveshareHost||fruitJamHost||cytronHost)?"RP2350 PIO USB host":"RP2040 PIO USB host";
- hostDataPinsEl.textContent=waveshareHost?"D+ GP12 / D− GP13":fruitJamHost?"D+ GP1 / D− GP2":cytronHost?"D+ GP24 / D− GP25":"D+ GP16 / D− GP17";
- hostVbusEl.textContent=waveshareHost?"Permanent (VSYS)":fruitJamHost?"GP11":cytronHost?"Board powered":"GP18";
+ if(info.board){const title="Pico I/O Fruit Jam - "+info.board;pageTitle.textContent=title;document.title=title+" - USB Host"}
+ hostControllerEl.textContent="RP2350 PIO USB host";
+ hostDataPinsEl.textContent="D+ GP1 / D− GP2";
+ hostVbusEl.textContent="GP11";
  nav.textContent="";
  for(const [name,path] of Object.entries(info.pages||{})){const link=document.createElement("a");link.href=path;link.textContent=name.toUpperCase();if(name==="usb")link.className="active";nav.appendChild(link)}
 }).catch(()=>{});

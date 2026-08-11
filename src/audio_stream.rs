@@ -49,7 +49,7 @@ impl Slot {
 
 // A slot is written only after FREE -> WRITING and read only after READY ->
 // READING. Release/acquire transitions ensure that its UnsafeCell is never
-// accessed concurrently from the two RP2040 cores.
+// accessed concurrently from the two RP2350 cores.
 unsafe impl Sync for Slot {}
 
 static SLOTS: [Slot; SLOT_COUNT] = [const { Slot::new() }; SLOT_COUNT];
@@ -65,7 +65,7 @@ pub(crate) fn publish(sequence: u32, samples: &[i16; SAMPLES_PER_BLOCK]) {
     }
 
     // Preserve contiguous 4096-sample FFT windows, but leave most capture
-    // blocks on the RP2040. A continuous 96 kB/s PCM stream over CDC-NCM
+    // blocks on the RP2350. A continuous 96 kB/s PCM stream over CDC-NCM
     // contends with the 1 ms PIO-host schedule; nine blocks every 400 ms keep
     // the browser FFT accurate while reducing average network traffic by 78%.
     let phase = SNAPSHOT_PHASE.fetch_add(1, Ordering::Relaxed);
