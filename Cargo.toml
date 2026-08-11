@@ -52,6 +52,7 @@ board-adafruit-fruit-jam = [
 fruit-jam-pio-trace = ["embassy-rp-pio-usb-host?/pio1-edge-trace"]
 fruit-jam-wasm-runtime = ["dep:wasmi"]
 fruit-jam-sd = ["dep:embedded-hal-bus", "dep:embedded-sdmmc"]
+fruit-jam-sd-apps = ["fruit-jam-sd"]
 fruit-jam-sd-wasm-smoke = ["fruit-jam-sd", "fruit-jam-wasm-runtime"]
 rp2350-board = []
 pio-usb-host = [

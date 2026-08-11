@@ -24,10 +24,10 @@ The output is written below
 is `/apps/hibouair/`, so the generated HTML requests its hashed JavaScript,
 WebAssembly and CSS assets below that URL.
 
-The first complete panel build is 369,587 bytes uncompressed, 150,515 bytes
-with gzip level 9, or 124,270 bytes with Brotli quality 11. These bytes are
-loaded from the SD card into the browser; they do not consume Fruit Jam's Wasmi
-heap or linear memory.
+The first complete panel build is about 370 kB uncompressed, 151 kB with gzip
+level 9, or 125 kB with Brotli quality 11. The exact JavaScript size currently
+varies slightly with the build path. These bytes are loaded from the SD card
+into the browser; they do not consume Fruit Jam's Wasmi heap or linear memory.
 
 For a local mock or proxy, the status endpoint can be replaced at compile time:
 
@@ -38,10 +38,27 @@ PICO_IO_STATUS_URL=/mock/usb-host-status.json \
 
 ## Scope
 
-This milestone only supplies and measures the browser application. It does not
-yet change the embedded firmware or serve files from the Fruit Jam SD card.
-The next firmware milestone needs a read-only streaming SD asset server with
-correct MIME types for HTML, JavaScript, CSS and `application/wasm`.
+The browser application is served by the experimental firmware feature
+`fruit-jam-sd-apps`. Build the bundle, then copy the complete contents of its
+`public` output directory to the SD card without flattening the `assets`
+directory:
+
+```text
+/PICOIO/APPS/HIBOUAIR/
+  index.html
+  APP.JSON
+  STYLE.CSS
+  assets/
+    pico-io-hibouair-panel-*.js
+    pico-io-hibouair-panel_bg-*.wasm
+```
+
+The firmware exposes the page at `/apps/hibouair/` and streams files read-only
+from FAT32 with bounded memory. WebAssembly receives an immutable cache header;
+the entry document, JavaScript, manifest and stylesheet are not cached. Dioxus
+currently embeds the build path in its JavaScript glue without changing that
+file's generated name, so caching the JavaScript immutably would make later
+updates unreliable.
 
 The first SD-served version is project-owned and same-origin. Before third-party
 panels are accepted, they must move into a sandboxed iframe and receive bounded,

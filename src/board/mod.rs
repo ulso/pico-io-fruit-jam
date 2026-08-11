@@ -92,6 +92,12 @@ compile_error!("fruit-jam-wasm-runtime requires board-adafruit-fruit-jam");
 compile_error!("fruit-jam-sd requires board-adafruit-fruit-jam");
 
 #[cfg(all(
+    feature = "fruit-jam-sd-apps",
+    not(feature = "board-adafruit-fruit-jam")
+))]
+compile_error!("fruit-jam-sd-apps requires board-adafruit-fruit-jam");
+
+#[cfg(all(
     feature = "fruit-jam-sd-wasm-smoke",
     not(feature = "board-adafruit-fruit-jam")
 ))]

@@ -17,6 +17,15 @@ use crate::websocket::{self, Frame};
 const HTTP_SOCKETS: usize = crate::HTTP_SOCKETS;
 const HTTP_PEER_CLOSE_TIMEOUT: Duration = Duration::from_secs(2);
 
+// The SD-app route adds eight bytes of state to each HTTP future. Keep the
+// Fruit Jam task pool at its hardware-proven size so all following core-1 and
+// PIO USB statics retain their exact SRAM addresses. Other board builds keep
+// the original request capacity unchanged.
+#[cfg(feature = "fruit-jam-sd-apps")]
+const HTTP_REQUEST_BYTES: usize = 1016;
+#[cfg(not(feature = "fruit-jam-sd-apps"))]
+const HTTP_REQUEST_BYTES: usize = 1024;
+
 enum WebSocketEndpoint {
     #[cfg(feature = "pio-usb-host")]
     Audio,
@@ -267,7 +276,7 @@ async fn write_http_response(
     write_all(socket, body).await
 }
 
-#[cfg(feature = "local-apps")]
+#[cfg(any(feature = "fruit-jam-sd-apps", feature = "local-apps"))]
 fn request_target(request: &str) -> Option<&str> {
     request.lines().next()?.split_ascii_whitespace().nth(1)
 }
@@ -578,8 +587,8 @@ async fn write_usb_host_status_response(
         let sd_status = crate::sd_card::boot_status();
         write!(
             body,
-            "{{\"detectHigh\":{},\"state\":\"{}\"}}",
-            sd_status.detect_high, sd_status.state,
+            "{{\"detectHigh\":{},\"state\":\"{}\",\"webAssets\":{}}}",
+            sd_status.detect_high, sd_status.state, sd_status.web_assets,
         )
         .unwrap();
     }
@@ -628,6 +637,96 @@ async fn write_not_found(socket: &mut TcpSocket<'_>) -> Result<(), embassy_net::
     )
     .await?;
     write_all(socket, BODY).await
+}
+
+#[cfg(feature = "fruit-jam-sd-apps")]
+async fn write_sd_app_not_found(
+    socket: &mut TcpSocket<'_>,
+    head_only: bool,
+) -> Result<(), embassy_net::tcp::Error> {
+    write_all(
+        socket,
+        b"HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\nConnection: close\r\nContent-Length: 10\r\n\r\n",
+    )
+    .await?;
+    if head_only {
+        Ok(())
+    } else {
+        write_all(socket, b"not found\n").await
+    }
+}
+
+#[cfg(feature = "fruit-jam-sd-apps")]
+async fn write_sd_app_redirect(socket: &mut TcpSocket<'_>) -> Result<(), embassy_net::tcp::Error> {
+    write_all(
+        socket,
+        b"HTTP/1.1 308 Permanent Redirect\r\nLocation: /apps/hibouair/\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: 0\r\n\r\n",
+    )
+    .await
+}
+
+#[cfg(feature = "fruit-jam-sd-apps")]
+fn invalid_sd_app_target(relative_path: &str) -> bool {
+    relative_path.len() > 160
+        || !relative_path.is_ascii()
+        || relative_path.starts_with('/')
+        || relative_path.contains(['%', '\\', '?', '#'])
+        || relative_path.contains("//")
+        || relative_path
+            .split('/')
+            .any(|segment| segment == "." || segment == "..")
+}
+
+#[cfg(feature = "fruit-jam-sd-apps")]
+async fn serve_sd_app_asset(
+    socket: &mut TcpSocket<'_>,
+    relative_path: &str,
+    head_only: bool,
+) -> Result<(), embassy_net::tcp::Error> {
+    let Some(asset) = crate::sd_card::WebAsset::parse(relative_path) else {
+        write_sd_app_not_found(socket, head_only).await?;
+        return Ok(());
+    };
+    match crate::sd_card::serve_web_asset(socket, asset, head_only).await? {
+        crate::sd_card::WebAssetResult::Served => {}
+        crate::sd_card::WebAssetResult::NotFound => {
+            write_sd_app_not_found(socket, head_only).await?
+        }
+        crate::sd_card::WebAssetResult::Unavailable
+        | crate::sd_card::WebAssetResult::StorageError => {
+            write_empty_response(socket, "503 Service Unavailable").await?
+        }
+    }
+    Ok(())
+}
+
+#[cfg(feature = "fruit-jam-sd-apps")]
+async fn try_serve_sd_app_request(
+    socket: &mut TcpSocket<'_>,
+    request: &str,
+) -> Result<bool, embassy_net::tcp::Error> {
+    let head_only = request.starts_with("HEAD ");
+    if !(request.starts_with("GET ") || head_only) {
+        return Ok(false);
+    }
+    let Some(target) = request_target(request) else {
+        return Ok(false);
+    };
+    if target == "/apps/hibouair" {
+        write_sd_app_redirect(socket).await?;
+        return Ok(true);
+    }
+    let Some(relative_path) = target.strip_prefix("/apps/hibouair/") else {
+        return Ok(false);
+    };
+    if invalid_sd_app_target(relative_path) {
+        write_empty_response(socket, "400 Bad Request").await?;
+    } else if header_value(request, "Range").is_some() {
+        write_empty_response(socket, "416 Range Not Satisfiable").await?;
+    } else {
+        serve_sd_app_asset(socket, relative_path, head_only).await?;
+    }
+    Ok(true)
 }
 
 async fn close_gracefully(socket: &mut TcpSocket<'_>) {
@@ -724,6 +823,11 @@ async fn serve_http_connection(
             write_http_response(socket, "text/html", BODY).await?;
             return Ok(());
         }
+    }
+
+    #[cfg(feature = "fruit-jam-sd-apps")]
+    if try_serve_sd_app_request(socket, request).await? {
+        return Ok(());
     }
 
     #[cfg(feature = "local-apps")]
@@ -1235,7 +1339,7 @@ async fn i2c_websocket_loop(
 pub(crate) async fn http_task(stack: embassy_net::Stack<'static>, serial: &'static str) {
     let mut rx_buf = [0; 2048];
     let mut tx_buf = [0; 2048];
-    let mut request_buf = [0; 1024];
+    let mut request_buf = [0; HTTP_REQUEST_BYTES];
     let mut socket = TcpSocket::new(stack, &mut rx_buf, &mut tx_buf);
 
     loop {
