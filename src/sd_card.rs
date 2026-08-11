@@ -106,6 +106,10 @@ impl<'a> WebAsset<'a> {
         matches!(self, Self::JavaScript(_) | Self::Wasm(_))
     }
 
+    fn uses_short_file_name(self) -> bool {
+        matches!(self, Self::Stylesheet)
+    }
+
     fn content_type(self) -> &'static str {
         match self {
             Self::Index => "text/html; charset=utf-8",
@@ -422,7 +426,12 @@ fn open_web_asset_file(
     } else {
         hibouair
     };
-    match manager.open_long_name_file_in_dir(directory, asset.file_name(), Mode::ReadOnly) {
+    let opened = if asset.uses_short_file_name() {
+        manager.open_file_in_dir(directory, asset.file_name(), Mode::ReadOnly)
+    } else {
+        manager.open_long_name_file_in_dir(directory, asset.file_name(), Mode::ReadOnly)
+    };
+    match opened {
         Ok(raw_file) => {
             if let Err(error) = manager.close_dir(directory) {
                 let _ = manager.close_file(raw_file);
