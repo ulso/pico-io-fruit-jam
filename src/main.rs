@@ -45,6 +45,8 @@ mod p8055;
 #[cfg(feature = "i2c")]
 mod pct2075;
 mod scpi;
+#[cfg(feature = "fruit-jam-sd")]
+mod sd_card;
 #[cfg(feature = "i2c")]
 mod seesaw_encoder;
 #[cfg(feature = "pio-usb-host")]
@@ -175,6 +177,8 @@ async fn main(spawner: Spawner) {
         usb,
         #[cfg(feature = "pio-usb-host")]
         core1,
+        #[cfg(feature = "fruit-jam-sd")]
+        sd,
         mut uart,
         mut status,
         interfaces,
@@ -212,11 +216,51 @@ async fn main(spawner: Spawner) {
     // executor is started. This proves parsing, linking, bounded execution and
     // the host ABI without adding any runtime contention to the known-good USB
     // path. A later milestone can add a cooperative core 0 app task.
-    #[cfg(feature = "fruit-jam-wasm-runtime")]
+    #[cfg(all(
+        feature = "fruit-jam-wasm-runtime",
+        not(feature = "fruit-jam-sd-wasm-smoke")
+    ))]
     if wasm_runtime::run_smoke() {
         uart.blocking_write(b"WASM smoke passed\r\n").unwrap();
     } else {
         uart.blocking_write(b"WASM smoke failed\r\n").unwrap();
+    }
+
+    #[cfg(feature = "fruit-jam-sd-wasm-smoke")]
+    match sd_card::boot(sd) {
+        Ok(sd_card::BootOutcome::WasmModule { card_bytes, module }) => {
+            info!("SD card ready: {} bytes", card_bytes);
+            uart.blocking_write(b"SD FAT WASM loaded\r\n").unwrap();
+            if wasm_runtime::run_sd_smoke(module) {
+                uart.blocking_write(b"SD WASM smoke passed\r\n").unwrap();
+            } else {
+                uart.blocking_write(b"SD WASM smoke failed\r\n").unwrap();
+            }
+        }
+        Ok(sd_card::BootOutcome::NotPresent) => {
+            info!("SD card not present; skipping SD WASM smoke");
+            uart.blocking_write(b"SD card not present\r\n").unwrap();
+        }
+        Err(stage) => {
+            warn!("SD WASM smoke setup failed at {}", stage);
+            uart.blocking_write(b"SD WASM setup failed\r\n").unwrap();
+        }
+    }
+
+    #[cfg(all(feature = "fruit-jam-sd", not(feature = "fruit-jam-sd-wasm-smoke")))]
+    match sd_card::boot(sd) {
+        Ok(sd_card::BootOutcome::Mounted { card_bytes }) => {
+            info!("SD card ready: {} bytes", card_bytes);
+            uart.blocking_write(b"SD FAT probe passed\r\n").unwrap();
+        }
+        Ok(sd_card::BootOutcome::NotPresent) => {
+            info!("SD card not present; skipping FAT32 probe");
+            uart.blocking_write(b"SD card not present\r\n").unwrap();
+        }
+        Err(stage) => {
+            warn!("SD FAT32 probe failed at {}", stage);
+            uart.blocking_write(b"SD FAT32 probe failed\r\n").unwrap();
+        }
     }
 
     #[cfg(not(feature = "rp2350-board"))]

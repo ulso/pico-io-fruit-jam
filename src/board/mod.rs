@@ -88,6 +88,15 @@ compile_error!("fruit-jam-pio-trace requires board-adafruit-fruit-jam");
 ))]
 compile_error!("fruit-jam-wasm-runtime requires board-adafruit-fruit-jam");
 
+#[cfg(all(feature = "fruit-jam-sd", not(feature = "board-adafruit-fruit-jam")))]
+compile_error!("fruit-jam-sd requires board-adafruit-fruit-jam");
+
+#[cfg(all(
+    feature = "fruit-jam-sd-wasm-smoke",
+    not(feature = "board-adafruit-fruit-jam")
+))]
+compile_error!("fruit-jam-sd-wasm-smoke requires board-adafruit-fruit-jam");
+
 #[cfg(all(
     not(feature = "board-adafruit-rp2040-can"),
     any(

@@ -20,8 +20,9 @@ The opt-in `fruit-jam-wasm-runtime` feature:
   started.
 
 The boot UART and RTT log report either `WASM smoke passed` or the stage that
-failed. The runtime has no filesystem, upload, autostart or hardware-access
-capabilities in this milestone.
+failed. The base runtime has no filesystem, upload, autostart or hardware-access
+capabilities. A separate opt-in SD/FAT milestone can supply the same reviewed
+Rust guest through a firmware-enforced read-only FAT block-device wrapper.
 
 ## Build
 
@@ -41,6 +42,25 @@ This experimental branch remains Fruit Jam-only. It inherits the checkpoint's
 hub integration unchanged; that code still needs a separate `cfg` cleanup and
 RP2040 regression pass before anything is considered for `main`. The Wasmi
 feature itself is compile-time restricted to `board-adafruit-fruit-jam`.
+
+### Optional SD/FAT32 guest source
+
+The `fruit-jam-sd-wasm-smoke` feature reads `/PICOIO/SMOKE.WASM` from the
+onboard microSD socket before core 1 starts. It requires an MBR-partitioned
+FAT16/FAT32 card and rejects every block write, including FAT32 FSInfo updates.
+The file must be byte-identical to the checked-in Rust guest; arbitrary modules
+are deliberately not accepted yet.
+
+```console
+cargo build --locked --release --no-default-features \
+  --target thumbv8m.main-none-eabihf \
+  --features board-adafruit-fruit-jam,fruit-jam-pio-trace,fruit-jam-sd-wasm-smoke
+```
+
+Prepare the card by creating the `PICOIO` directory and copying
+`assets/wasm/pico_io_v1_guest.wasm` to `PICOIO/SMOKE.WASM`. The expected file
+SHA-256 is shown below. Absence or an SD/FAT/WASM error is reported, but does
+not prevent the normal network and USB bridge from starting.
 
 The hardware-tested layout-preserving ELF has these section sizes:
 

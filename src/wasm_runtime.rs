@@ -78,8 +78,8 @@ fn guest_log(mut caller: Caller<'_, HostState>, ptr: i32, len: i32) {
     }
 }
 
-fn smoke_inner() -> Result<(), &'static str> {
-    if SMOKE_MODULE.len() > MAX_MODULE_BYTES {
+fn smoke_inner(module_bytes: &[u8]) -> Result<(), &'static str> {
+    if module_bytes.len() > MAX_MODULE_BYTES {
         return Err("module too large");
     }
 
@@ -105,7 +105,7 @@ fn smoke_inner() -> Result<(), &'static str> {
         .set_max_cached_stacks(0);
 
     let engine = Engine::new(&config);
-    let module = Module::new(&engine, SMOKE_MODULE).map_err(|_| "module validation")?;
+    let module = Module::new(&engine, module_bytes).map_err(|_| "module validation")?;
     let mut store = Store::new(&engine, HostState::new());
     store.limiter(|state| &mut state.limits);
     store
@@ -143,9 +143,30 @@ fn smoke_inner() -> Result<(), &'static str> {
     Ok(())
 }
 
+#[cfg(not(feature = "fruit-jam-sd-wasm-smoke"))]
 pub(crate) fn run_smoke() -> bool {
     info!("WASM smoke starting ({} bytes)", SMOKE_MODULE.len());
-    match smoke_inner() {
+    run_smoke_inner(SMOKE_MODULE)
+}
+
+#[cfg(feature = "fruit-jam-sd-wasm-smoke")]
+pub(crate) fn run_sd_smoke(module_bytes: &[u8]) -> bool {
+    const WASM_V1_HEADER: &[u8; 8] = b"\0asm\x01\0\0\0";
+
+    info!("SD WASM smoke starting ({} bytes)", module_bytes.len());
+    if !module_bytes.starts_with(WASM_V1_HEADER) {
+        error!("SD WASM smoke failed: bad WebAssembly magic or version");
+        return false;
+    }
+    if module_bytes != SMOKE_MODULE {
+        error!("SD WASM smoke failed: module differs from reviewed Rust guest");
+        return false;
+    }
+    run_smoke_inner(module_bytes)
+}
+
+fn run_smoke_inner(module_bytes: &[u8]) -> bool {
+    match smoke_inner(module_bytes) {
         Ok(()) => {
             info!("WASM smoke passed");
             true

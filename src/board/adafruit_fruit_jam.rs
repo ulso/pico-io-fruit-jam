@@ -36,6 +36,8 @@ pub(crate) struct Board {
     pub(crate) flash: Peri<'static, FLASH>,
     pub(crate) usb: Peri<'static, USB>,
     pub(crate) core1: Peri<'static, CORE1>,
+    #[cfg(feature = "fruit-jam-sd")]
+    pub(crate) sd: crate::sd_card::Hardware,
     pub(crate) uart: UartTx<'static, Blocking>,
     pub(crate) status: StatusIndicator,
     pub(crate) interfaces: Interfaces,
@@ -87,6 +89,8 @@ pub(crate) fn init(p: Peripherals) -> Board {
         flash: p.FLASH,
         usb: p.USB,
         core1: p.CORE1,
+        #[cfg(feature = "fruit-jam-sd")]
+        sd: crate::sd_card::Hardware::new(p.SPI0, p.PIN_34, p.PIN_35, p.PIN_36, p.PIN_39, p.PIN_33),
         // Analog pin A4 (GP44) is otherwise unused by this initial profile.
         // Keeping diagnostics here avoids sending startup text to the
         // ESP32-C6 on GP8/GP9.
