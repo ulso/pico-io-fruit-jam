@@ -57,6 +57,7 @@ pub(crate) enum WebAsset<'a> {
     Index,
     Manifest,
     Stylesheet,
+    Icon,
     JavaScript(&'a str),
     Wasm(&'a str),
 }
@@ -68,6 +69,7 @@ impl<'a> WebAsset<'a> {
             "" | "index.html" => Some(Self::Index),
             "APP.JSON" => Some(Self::Manifest),
             "STYLE.CSS" => Some(Self::Stylesheet),
+            "ICON01.ICO" => Some(Self::Icon),
             path => {
                 let name = path.strip_prefix("assets/")?;
                 if !valid_hashed_asset_name(name) {
@@ -90,12 +92,13 @@ impl<'a> WebAsset<'a> {
             Self::Index => "index.html",
             Self::Manifest => "APP.JSON",
             Self::Stylesheet => "STYLE.CSS",
+            Self::Icon => "ICON01.ICO",
             Self::JavaScript(name) | Self::Wasm(name) => name,
         }
     }
 
     fn is_immutable(self) -> bool {
-        matches!(self, Self::Wasm(_))
+        matches!(self, Self::Icon | Self::Wasm(_))
     }
 
     fn is_html(self) -> bool {
@@ -107,7 +110,7 @@ impl<'a> WebAsset<'a> {
     }
 
     fn uses_short_file_name(self) -> bool {
-        matches!(self, Self::Stylesheet)
+        matches!(self, Self::Stylesheet | Self::Icon)
     }
 
     fn content_type(self) -> &'static str {
@@ -115,6 +118,7 @@ impl<'a> WebAsset<'a> {
             Self::Index => "text/html; charset=utf-8",
             Self::Manifest => "application/json",
             Self::Stylesheet => "text/css; charset=utf-8",
+            Self::Icon => "image/x-icon",
             Self::JavaScript(_) => "text/javascript; charset=utf-8",
             Self::Wasm(_) => "application/wasm",
         }

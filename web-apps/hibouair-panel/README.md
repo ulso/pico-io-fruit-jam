@@ -48,9 +48,19 @@ directory:
   index.html
   APP.JSON
   STYLE.CSS
+  ICON01.ICO
   assets/
     pico-io-hibouair-panel-*.js
     pico-io-hibouair-panel_bg-*.wasm
+```
+
+`ICON01.ICO` is a versioned FAT 8.3 filename containing 16, 32 and 48 pixel
+variants. Rebuild it from `artwork/favicon.svg` with ImageMagick when the app
+icon changes:
+
+```console
+magick -background none -density 256 artwork/favicon.svg \
+  -define icon:auto-resize=48,32,16 public/ICON01.ICO
 ```
 
 The firmware exposes the page at `/apps/hibouair/` and streams files read-only
