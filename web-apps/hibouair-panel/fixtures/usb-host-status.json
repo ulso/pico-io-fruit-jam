@@ -1,0 +1,87 @@
+{
+  "phase": "BLEUIO_READY",
+  "serialBridge": {
+    "port": 3333,
+    "service": "_usbserial._tcp",
+    "available": true,
+    "clientConnected": false
+  },
+  "bleuio": {
+    "available": true,
+    "scanning": true,
+    "updateCount": 522,
+    "nowMs": 113726,
+    "filterAll": true,
+    "filter": [],
+    "sensors": [
+      {
+        "id": "22005A",
+        "type": "CO2",
+        "lastSeenMs": 113300,
+        "reports": 82188,
+        "ambientLight": 124,
+        "noiseDbSpl": 0,
+        "pressureTenthsHpa": 10110,
+        "temperatureTenthsC": 185,
+        "humidityTenthsPercent": 373,
+        "vocRaw": 469,
+        "vocType": 0,
+        "pm1Tenths": 0,
+        "pm25Tenths": 0,
+        "pm10Tenths": 0,
+        "co2Ppm": 472
+      },
+      {
+        "id": "220265",
+        "type": "CO2 / noise",
+        "lastSeenMs": 112900,
+        "reports": 86367,
+        "ambientLight": 0,
+        "noiseDbSpl": 40,
+        "pressureTenthsHpa": 10114,
+        "temperatureTenthsC": 184,
+        "humidityTenthsPercent": 386,
+        "vocRaw": 351,
+        "vocType": 0,
+        "pm1Tenths": 0,
+        "pm25Tenths": 0,
+        "pm10Tenths": 0,
+        "co2Ppm": 476
+      },
+      {
+        "id": "22008C",
+        "type": "CO2",
+        "lastSeenMs": 113600,
+        "reports": 72959,
+        "ambientLight": 15,
+        "noiseDbSpl": 0,
+        "pressureTenthsHpa": 10109,
+        "temperatureTenthsC": 218,
+        "humidityTenthsPercent": 309,
+        "vocRaw": 728,
+        "vocType": 0,
+        "pm1Tenths": 0,
+        "pm25Tenths": 0,
+        "pm10Tenths": 0,
+        "co2Ppm": 442
+      },
+      {
+        "id": "22026A",
+        "type": "Particulate matter",
+        "lastSeenMs": 110726,
+        "reports": 52376,
+        "ambientLight": 107,
+        "noiseDbSpl": 0,
+        "pressureTenthsHpa": 10103,
+        "temperatureTenthsC": 202,
+        "humidityTenthsPercent": 342,
+        "vocRaw": 867,
+        "vocType": 0,
+        "pm1Tenths": 0,
+        "pm25Tenths": 0,
+        "pm10Tenths": 0,
+        "co2Ppm": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+[application]
+name = "pico-io-hibouair-panel"
+default_platform = "web"
+
+[web.app]
+title = "Pico I/O Bridge — HibouAir"
+base_path = "apps/hibouair"

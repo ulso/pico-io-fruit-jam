@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "hibouair",
+  "name": "HibouAir Sensors",
+  "version": "0.1.0",
+  "ui": {
+    "entry": "index.html",
+    "mode": "page"
+  }
+}
