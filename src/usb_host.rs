@@ -77,6 +77,7 @@ const BLEUIO_BRIDGE_QUIESCING: u32 = u32::MAX;
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(4);
 const EXCHANGE_COMMAND_TIMEOUT: Duration = Duration::from_secs(18);
 const CLASS_CONTROL_TIMEOUT: Duration = Duration::from_secs(2);
+const HUB_IDLE_PORT_POLL_INTERVAL: Duration = Duration::from_millis(250);
 
 #[derive(Clone, Copy)]
 struct HubPortState {
@@ -2865,6 +2866,7 @@ async fn run(hardware: Hardware) {
                 let root_hub_address = address;
                 let mut active_port = None;
                 let mut child_address = None;
+                let mut next_idle_poll_port = 0_u8;
                 let mut hub_status_pipe = match bus_handle.alloc_pipe::<pipe::Control, pipe::InOut>(
                     root_hub_address,
                     &EndpointInfo {
@@ -2880,7 +2882,10 @@ async fn run(hardware: Hardware) {
                     Ok(pipe) => pipe,
                     Err(_) => {
                         bus_handle.free_address(root_hub_address);
-                        set_waiting().await;
+                        // Do not collapse this into Waiting: without the
+                        // auxiliary EP0 pipe neither the initial sweep nor
+                        // the idle fallback can observe downstream ports.
+                        set_error_phase(Phase::EnumerationError).await;
                         warn!("PIO USB hub status pipe allocation failed");
                         continue 'device;
                     }
@@ -2937,7 +2942,49 @@ async fn run(hardware: Hardware) {
                         Some((port, speed)) => Either::First(Ok(HandlerEvent::HandlerEvent(
                             HubEvent::DeviceDetected { port, speed },
                         ))),
-                        None => select(hub.wait_for_event(), HOST_COMMANDS.receive()).await,
+                        None => match select3(
+                            hub.wait_for_event(),
+                            HOST_COMMANDS.receive(),
+                            Timer::after(HUB_IDLE_PORT_POLL_INTERVAL),
+                        )
+                        .await
+                        {
+                            Either3::First(event) => Either::First(event),
+                            Either3::Second(command) => Either::Second(command),
+                            Either3::Third(()) => {
+                                // CH334F port-change notifications can be lost while the
+                                // hub or its interrupt pipe settles. Poll one idle port per
+                                // tick so an attached device is still discovered without
+                                // issuing concurrent hub control and interrupt transfers.
+                                if active_port.is_none() {
+                                    let port = next_idle_poll_port;
+                                    next_idle_poll_port = (next_idle_poll_port + 1) % 4;
+                                    if let Ok(Ok(state)) = with_timeout(
+                                        CLASS_CONTROL_TIMEOUT,
+                                        read_hub_port_state(&mut hub_status_pipe, port),
+                                    )
+                                    .await
+                                    {
+                                        if state.raw_change != 0 {
+                                            let _ = clear_hub_port_changes(
+                                                &mut hub_status_pipe,
+                                                port,
+                                                state.raw_change,
+                                            )
+                                            .await;
+                                        }
+                                        if state.connected {
+                                            info!(
+                                                "PIO USB hub idle poll detected device on port {}",
+                                                port
+                                            );
+                                            pending_device = Some((port, state.speed));
+                                        }
+                                    }
+                                }
+                                continue;
+                            }
+                        },
                     };
                     match event {
                         Either::First(Ok(HandlerEvent::HandlerEvent(
