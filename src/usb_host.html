@@ -30,6 +30,9 @@ button{border:1px solid #9aa7b2;background:#fff;color:#17202a;border-radius:6px;
 .panel{border:1px solid #c7d0da;background:#fff;border-radius:8px;padding:14px}
 .wide{grid-column:1/-1}
 .hidden{display:none}
+.panelHead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px}
+.appLink{border:1px solid #9aa7b2;background:#f9fafb;color:#173f73;border-radius:6px;padding:6px 10px;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap}
+.appLink:hover,.appLink:focus-visible{background:#edf2f7}.appLink.hidden{display:none}
 .spectrumMeta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:#65717d;font-size:12px;margin:-4px 0 10px}
 .sensorGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.sensorCard{border:1px solid #d7dee6;border-radius:7px;padding:12px;background:#f9fafb}.sensorHead{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px}.sensorHead strong{font-size:15px}.sensorHead span,.sensorMeta{color:#65717d;font-size:11px}.sensorValues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.sensorValue{border-top:1px solid #e4e9ee;padding-top:7px}.sensorValue span{display:block;color:#65717d;font-size:10px}.sensorValue strong{font-size:15px}.emptyState{color:#65717d;font-size:13px;margin:0}
 #spectrumCanvas,#audioCanvas{display:block;width:100%;height:280px;border:1px solid #d7dee6;border-radius:6px;background:#f9fafb}
@@ -45,7 +48,7 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:#173f73}
 @media(max-width:820px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:680px){main{padding:14px}header,.toolbar{align-items:flex-start;flex-direction:column}.layout{grid-template-columns:1fr}.wide{grid-column:auto}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.facts{grid-template-columns:110px minmax(0,1fr)}.toolbarActions{width:100%;justify-content:space-between}}
 @media(max-width:420px){.tabs a{flex:1;text-align:center}.metrics{grid-template-columns:1fr 1fr}}
-@media(prefers-color-scheme:dark){body{background:#111820;color:#edf2f7}.model,.hint,.metric span,.facts dt,.events time,.spectrumMeta,.toggle,.sensorHead span,.sensorMeta,.sensorValue span,.emptyState{color:#b9c3cf}.panel,.metric,.tabs a,button,.sensorCard{background:#17212b;color:#edf2f7;border-color:#3b4b5c}.tabs a.active{background:#edf2f7;color:#111820}.facts dt,.facts dd,.events li,.sensorValue{border-color:#273544}code{color:#8ab8ee}#spectrumCanvas,#audioCanvas{background:#111820;border-color:#3b4b5c}}
+@media(prefers-color-scheme:dark){body{background:#111820;color:#edf2f7}.model,.hint,.metric span,.facts dt,.events time,.spectrumMeta,.toggle,.sensorHead span,.sensorMeta,.sensorValue span,.emptyState{color:#b9c3cf}.panel,.metric,.tabs a,button,.sensorCard,.appLink{background:#17212b;color:#edf2f7;border-color:#3b4b5c}.tabs a.active{background:#edf2f7;color:#111820}.appLink:hover,.appLink:focus-visible{background:#273544}.facts dt,.facts dd,.events li,.sensorValue{border-color:#273544}code{color:#8ab8ee}#spectrumCanvas,#audioCanvas{background:#111820;border-color:#3b4b5c}}
 </style>
 </head>
 <body>
@@ -108,7 +111,7 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:#173f73}
 </section>
 
 <section id="bleuioPanel" class="panel wide hidden">
-<h2>BleuIO · HibouAir Sensors</h2>
+<div class="panelHead"><h2>BleuIO · HibouAir Sensors</h2><a id="hibouairAppLink" class="appLink hidden" href="/apps/hibouair/">Open HibouAir app</a></div>
 <div class="spectrumMeta"><span id="bleuioState">Starting managed scan</span><span id="bleuioCount">No sensors discovered</span></div>
 <div id="sensorGrid" class="sensorGrid"><p class="emptyState">Waiting for HibouAir advertisements.</p></div>
 </section>
@@ -175,12 +178,14 @@ const audioLevel=document.getElementById("audioLevel");
 const bleuioPanel=document.getElementById("bleuioPanel");
 const bleuioState=document.getElementById("bleuioState");
 const bleuioCount=document.getElementById("bleuioCount");
+const hibouairAppLink=document.getElementById("hibouairAppLink");
 const sensorGrid=document.getElementById("sensorGrid");
 const eventsEl=document.getElementById("events");
 let lastPhase=null;
 let refreshing=false;
 let pollDelay=2000;
 let events=[];
+let hibouairAppChecked=false;
 let audioSocket=null;
 let audioReconnect=null;
 let audioActive=false;
@@ -272,9 +277,15 @@ function driverName(info){
 function setTechnicalVisibility(visible){showTechnical.checked=visible;for(const panel of technicalPanels)panel.classList.toggle("hidden",!visible)}
 function metric(card,label,value,unit=""){const box=document.createElement("div");box.className="sensorValue";const name=document.createElement("span");name.textContent=label;const number=document.createElement("strong");number.textContent=value+unit;box.append(name,number);card.appendChild(box)}
 function fixed(value,scale,digits=1){return (Number(value||0)/scale).toFixed(digits)}
+async function checkHibouairApp(){
+ if(hibouairAppChecked)return;hibouairAppChecked=true;
+ try{const response=await fetch("/apps/hibouair/",{method:"HEAD",cache:"no-store"});hibouairAppLink.classList.toggle("hidden",!response.ok)}
+ catch(_){hibouairAppLink.classList.add("hidden")}
+}
 function drawBleuio(info){
  const data=info.bleuio;if(!data){bleuioPanel.classList.add("hidden");return}
  bleuioPanel.classList.remove("hidden");
+ if(info.sdCard&&info.sdCard.webAssets){void checkHibouairApp()}else{hibouairAppLink.classList.add("hidden");hibouairAppChecked=false}
  const filter=Array.isArray(data.filter)?data.filter:[];
  bleuioState.textContent=data.scanning?(data.filterAll?"Managed HibouAir scan active":"Managed scan · whitelist: "+filter.map(id=>"#"+id).join(", ")):info.serialBridge&&info.serialBridge.clientConnected?"Managed scan paused · raw TCP client owns BleuIO":"Scanner unavailable";
  const sensors=Array.isArray(data.sensors)?data.sensors:[];bleuioCount.textContent=sensors.length+" sensor"+(sensors.length===1?"":"s")+" discovered";
