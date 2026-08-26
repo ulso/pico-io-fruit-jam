@@ -17,12 +17,7 @@ fn main() {
     // Put `memory.x` in our output directory and ensure it's
     // on the linker search path.
     let out = &PathBuf::from(env::var_os("OUT_DIR").unwrap());
-    let rp2350_board = env::var_os("CARGO_FEATURE_RP2350_BOARD").is_some();
-    let memory_x: &[u8] = if rp2350_board {
-        include_bytes!("memory-rp2350.x")
-    } else {
-        include_bytes!("memory-rp2040.x")
-    };
+    let memory_x: &[u8] = include_bytes!("memory-rp2350.x");
     File::create(out.join("memory.x"))
         .unwrap()
         .write_all(memory_x)
@@ -33,13 +28,9 @@ fn main() {
     // any file in the project changes. By specifying `memory.x`
     // here, we ensure the build script is only re-run when
     // `memory.x` is changed.
-    println!("cargo:rerun-if-changed=memory-rp2040.x");
     println!("cargo:rerun-if-changed=memory-rp2350.x");
 
     println!("cargo:rustc-link-arg-bins=--nmagic");
     println!("cargo:rustc-link-arg-bins=-Tlink.x");
-    if !rp2350_board {
-        println!("cargo:rustc-link-arg-bins=-Tlink-rp.x");
-    }
     println!("cargo:rustc-link-arg-bins=-Tdefmt.x");
 }
