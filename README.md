@@ -370,7 +370,7 @@ clear pico;
 ```
 
 SCPI Commander, an iPhone instrument-control app, has also been tested
-successfully with Pico I/O Bridge. The iPhone app can additionally run on Macs
+successfully with Pico I/O Fruit Jam. The iPhone app can additionally run on Macs
 with Apple Silicon, where it has been verified with the same SCPI-RAW interface.
 
 Initial command set:
@@ -1038,7 +1038,7 @@ The USB-host profile recognizes full-speed USBTMC interfaces (`FE/03`) and
 their USB488 extension (`FE/03/01`). Instrument SCPI is exposed separately
 from the bridge's own command tree:
 
-- TCP 5025 controls Pico I/O Bridge itself.
+- TCP 5025 controls Pico I/O Fruit Jam itself.
 - TCP 5026 forwards SCPI program messages to the attached USBTMC instrument.
 
 The USBTMC socket is advertised as `_usbtmc._tcp`. For example, query a

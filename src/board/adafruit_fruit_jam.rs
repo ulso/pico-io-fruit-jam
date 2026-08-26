@@ -13,9 +13,9 @@ use super::StatusIndicator;
 use crate::{i2c, scpi, usb_host};
 
 pub(crate) const BOARD_NAME: &str = "Adafruit Fruit Jam";
-pub(crate) const USB_PRODUCT: &str = "Pico I/O Bridge - Adafruit Fruit Jam";
+pub(crate) const USB_PRODUCT: &str = "Pico I/O Fruit Jam";
 pub(crate) const MDNS_HOST_LABEL: &str = "pico-io-fruit-jam";
-pub(crate) const MDNS_SERVICE_INSTANCE: &str = "Pico I/O Bridge - Adafruit Fruit Jam";
+pub(crate) const MDNS_SERVICE_INSTANCE: &str = "Pico I/O Fruit Jam";
 pub(crate) const INTERFACE_STARTUP_LOG: &[u8] =
     b"I2C task starting, I2C0 SCL GP21 SDA GP20 at 400 kHz\r\n\
 PIO USB host starting, D+ GP1 D- GP2 through onboard CH334F hub, VBUS enable GP11\r\n\
