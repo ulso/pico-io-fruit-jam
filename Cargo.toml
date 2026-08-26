@@ -34,11 +34,8 @@ pio-usb-host = [
 ]
 mdns = ["dep:embedded-alloc", "dep:hick-embassy", "dep:mdns-proto", "hick-embassy/no-atomic", "mdns-proto/no-atomic", "embassy-net/mdns"]
 dhcp-server = ["dep:leasehund", "leasehund/defmt", "embassy-net/dhcpv4"]
-can = ["dep:embedded-hal-1", "dep:embedded-hal-bus", "dep:mcp25xx", "dep:nb"]
 i2c = ["dep:vl53l4cd"]
 local-apps = ["dep:delog", "dep:littlefs2", "dep:littlefs2-sys"]
-mcp2515 = ["can", "mcp25xx/mcp2515"]
-mcp25625 = ["can", "mcp25xx/mcp25625"]
 
 [dependencies]
 embassy-embedded-hal = { version = "0.6.0", features = ["defmt"] }
@@ -73,7 +70,6 @@ futures = { version = "0.3.31", default-features = false, features = ["async-awa
 heapless = "0.9.3"
 embedded-alloc = { version = "0.6.0", optional = true }
 
-embedded-hal-1 = { package = "embedded-hal", version = "=1.0.0", optional = true }
 embedded-hal-async = "1.0.0"
 embedded-hal-bus = { version = "0.3.0", features = ["async"], optional = true }
 embedded-sdmmc = { version = "=0.10.0", default-features = false, optional = true }
@@ -93,8 +89,6 @@ rand_core = { version = "0.10.1", default-features = false }
 hick-embassy = { version = "0.2", default-features = false, optional = true }
 mdns-proto = { version = "0.3", default-features = false, optional = true }
 leasehund = { version = "0.5.2", default-features = false, optional = true }
-mcp25xx = { version = "0.4.0", optional = true }
-nb = { version = "1.1.0", optional = true }
 microscpi = { version = "0.6.0", features = ["defmt"] }
 vl53l4cd = { version = "0.4.0", default-features = false, optional = true }
 wasmi = { version = "=1.1.0", default-features = false, features = ["extra-checks", "prefer-btree-collections"], optional = true }

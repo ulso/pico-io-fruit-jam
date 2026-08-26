@@ -3,8 +3,6 @@ use embassy_rp::gpio::Output;
 use embassy_rp::gpio::{Level, Pin};
 
 
-#[cfg(feature = "can")]
-compile_error!("the Fruit Jam profile does not define CAN hardware");
 
 mod adafruit_fruit_jam;
 pub(crate) use adafruit_fruit_jam::*;

@@ -6,10 +6,6 @@
 #[cfg(feature = "mdns")]
 extern crate alloc;
 
-#[cfg(all(feature = "can", not(any(feature = "mcp2515", feature = "mcp25625"))))]
-compile_error!("the can feature requires one controller feature: mcp2515 or mcp25625");
-#[cfg(all(feature = "mcp2515", feature = "mcp25625"))]
-compile_error!("mcp2515 and mcp25625 are mutually exclusive");
 
 #[cfg(feature = "i2c")]
 mod amg8833;
@@ -22,8 +18,7 @@ mod bme688;
 #[cfg(feature = "i2c")]
 mod bno08x;
 mod board;
-#[cfg(feature = "can")]
-mod can;
+
 mod cdc_ncm;
 #[cfg(feature = "i2c")]
 mod devices;
@@ -32,7 +27,7 @@ mod dhcp;
 mod http;
 #[cfg(feature = "i2c")]
 mod i2c;
-#[cfg(any(feature = "can", feature = "i2c"))]
+#[cfg(feature = "i2c")]
 mod json;
 #[cfg(feature = "i2c")]
 mod lc709203f;
@@ -54,7 +49,7 @@ mod seesaw_encoder;
 mod usb_host;
 #[cfg(feature = "fruit-jam-wasm-runtime")]
 mod wasm_runtime;
-#[cfg(any(feature = "can", feature = "i2c", feature = "pio-usb-host"))]
+#[cfg(any(feature = "i2c", feature = "pio-usb-host"))]
 mod websocket;
 #[cfg(feature = "pio-usb-host")]
 mod wispy;
