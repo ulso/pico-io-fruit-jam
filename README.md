@@ -1,37 +1,32 @@
-# Pico I/O Bridge for RP2040/RP2350
+# Pico I/O Fruit Jam
 
-Rust firmware for supported RP2040 and RP2350 boards that exposes their
-hardware interfaces over USB CDC-NCM. The board appears as a small USB
-Ethernet device,
-advertises a board-specific `.local` hostname, serves browser consoles, and
-accepts bus commands over WebSocket and instrument commands over SCPI-RAW.
+Rust firmware for the Adafruit Fruit Jam that exposes the board's hardware
+interfaces over USB CDC-NCM. The board appears as a small USB Ethernet device,
+advertises a `.local` hostname, serves browser consoles, and accepts bus
+commands over WebSocket and instrument commands over SCPI-RAW.
 
-A compile-time board profile selects the available interfaces, peripherals,
-pins, flash size, status indicator, and USB product name. The default Adafruit
-RP2040 CAN Bus Feather profile enables both its onboard CAN controller and
-STEMMA QT I2C bus. All profiles enable the four external ADC channels. The
-Adafruit Feather RP2040 and KB2040 profiles enable I2C and ADC without
-compiling CAN support or configuring CAN/SPI pins. The Adafruit Feather RP2040
-USB Host profile additionally runs a directly connected USB host through the
-RP2040 PIO blocks while the native USB controller remains the CDC-NCM device.
+This repository began as a copy of
+[pico-io-bridge](https://github.com/ulso/pico-io-bridge), which supports a
+range of RP2040 and RP2350 boards. Everything here targets the Fruit Jam alone:
+one board profile, one chip, one firmware image.
 
 ## Featured tutorial and project media
 
 BleuIO has published the tutorial
 [Turn an RP2040 or RP2350 Board into a HibouAir Gateway with BleuIO](https://www.bleuio.com/blog/turn-an-rp2040-or-rp2350-board-into-a-hibouair-gateway-with-bleuio/),
-which demonstrates Pico I/O Bridge as a network-accessible HibouAir sensor
-gateway using the BleuIO USB dongle.
+which demonstrates the firmware as a network-accessible HibouAir sensor gateway
+using the BleuIO USB dongle.
 
-Screenshots, demonstrations, and videos from supported boards and peripherals
-are collected in the wiki's [Media Gallery](https://github.com/ulso/pico-io-bridge/wiki/Media-Gallery).
+Screenshots, demonstrations, and videos are collected in the
+[Media Gallery](https://github.com/ulso/pico-io-bridge/wiki/Media-Gallery) in
+the pico-io-bridge wiki.
 
-## Why Pico I/O Bridge?
+## Why Pico I/O Fruit Jam?
 
-Pico I/O Bridge turns inexpensive RP2040 and RP2350 hardware into a compact,
-open network gateway for instruments, sensors, and laboratory I/O. It provides
-several
-capabilities that would otherwise require a PC, vendor software, or a collection
-of separate adapters:
+The firmware turns a Fruit Jam into a compact, open network gateway for
+instruments, sensors, and laboratory I/O, providing several capabilities that
+would otherwise require a PC, vendor software, or a collection of separate
+adapters:
 
 - **Put USB-only instruments on the network.** USBTMC/USB488 instruments become
   accessible through a simple SCPI TCP connection, without a Linux gateway or
@@ -47,29 +42,28 @@ of separate adapters:
   drivers expose measurements such as distance, temperature, humidity,
   pressure, gas resistance, orientation, and battery state directly through
   SCPI, without requiring clients to understand each device's I2C protocol.
-- **Measure analogue signals without extra hardware.** Every board profile
-  exposes the four external RP2040 ADC channels (A0-A3) and the internal
-  temperature sensor.
+- **Measure analogue signals without extra hardware.** The four external ADC
+  channels A0-A3 and the internal temperature sensor are exposed over SCPI.
 - **Choose the interface that fits the application.** SCPI-RAW, raw TCP, HTTP,
   WebSocket, and mDNS/DNS-SD discovery make the same small bridge useful from
   scripts, test systems, browsers, mobile devices, and interactive tools.
-- **Keep timing-critical USB work isolated.** On the USB Host profile, the PIO
-  host stack runs on RP2040 core 1 while core 0 handles the native USB network
-  interface and application services.
+- **Keep timing-critical USB work isolated.** The PIO host stack runs on core 1
+  while core 0 handles the native USB network interface and application
+  services.
 - **Extend an open Rust platform.** The Embassy-based firmware and public PIO
-  USB host library make it practical to add more boards, USB classes, I2C
-  sensors, and SCPI abstractions as new use cases arise.
+  USB host library make it practical to add USB classes, I2C sensors, and SCPI
+  abstractions as new use cases arise.
 
 ## Current Features
 
 - USB CDC-NCM Ethernet interface
 - Embedded DHCP server using a UID-derived `10.x.y.0/24` subnet
-- Stable locally administered MAC addresses derived from the Pico flash UID
+- Stable locally administered MAC addresses derived from the flash UID
 - Stable 16-character USB serial number derived from the full 64-bit flash UID
 - IPv6 link-local address derived from the device MAC
-- mDNS/DNS-SD advertisement for `_http._tcp` and `_scpi-raw._tcp`, plus
-  `_usbserial._tcp` on the USB-host profile
-- Stable board-specific hostnames and DNS-SD instances with a flash-UID suffix
+- mDNS/DNS-SD advertisement for `_http._tcp`, `_scpi-raw._tcp` and
+  `_usbserial._tcp`
+- A stable hostname and DNS-SD instance with a flash-UID suffix
 - SCPI-RAW instrument server on TCP port 5025 using `microscpi`
 - Four-channel 12-bit ADC measurements on A0-A3, plus internal temperature
 - Explicit SCPI configuration and ranging support for VL53L4CD I2C sensors
@@ -79,28 +73,24 @@ of separate adapters:
 - LC709203F battery voltage and state-of-charge measurements over SCPI
 - PCT2075 external temperature measurements over SCPI
 - Adafruit seesaw rotary encoder position, delta, and push-button state over SCPI
-- Built-in browser CAN and I2C consoles
-- A 2 MB LittleFS app partition and browser-based App Kit for installing
-  self-contained local HTML tools on supported 8 MB Adafruit RP2040 boards
-- WebSocket CAN API at `/can`
+- Built-in browser I2C console
 - WebSocket I2C API at `/i2c`
-- MCP25625 CAN support via the `mcp25xx` crate
-- CAN TX, RX broadcast to connected WebSocket clients, status, bitrate/mode config
 - Concurrent I2C status, scan, read, write, and write-read transactions
-- PIO USB host with CDC-ACM, FTDI UART, USBTMC/USB488, low-speed Velleman P8055
-  HID, MetaGeek Wi-Spy Original spectrum-analyzer support, and bounded UAC1
-  mono microphone capture
+- PIO USB host through the onboard CH334F hub, with CDC-ACM, FTDI UART,
+  USBTMC/USB488, low-speed Velleman P8055 HID, MetaGeek Wi-Spy Original
+  spectrum-analyzer support, and bounded UAC1 mono microphone capture
 - Browser-side 4096-point audio FFT fed by PCM snapshots over `/audio`
 - Raw binary TCP bridge to a hosted CDC-ACM stream on port 7000
 - SCPI-RAW bridge to a hosted USBTMC/USB488 instrument on port 5026
-- Compile-time profiles for four Adafruit RP2040 boards
-- Board status indication while the USB network is not ready, where available
+- Optional SD card support and a bounded Wasmi runtime, behind the
+  `fruit-jam-sd` and `fruit-jam-wasm-runtime` features
+- Red status LED lit while the USB network is not ready
 
 ## Hardware-tested USB devices
 
-The following devices have been exercised on the Feather RP2040 USB Host
-profile. This is an acceptance-test list rather than an exhaustive compatibility
-list; the generic CDC-ACM, FTDI, HID, USBTMC, and UAC1 paths may accept other
+The following devices have been exercised over the PIO USB host. This is an
+acceptance-test list rather than an exhaustive compatibility list; the generic
+CDC-ACM, FTDI, HID, USBTMC, and UAC1 paths may accept other
 descriptor-compatible devices.
 
 | Device | VID:PID | Verified path |
@@ -115,35 +105,30 @@ descriptor-compatible devices.
 | MetaGeek Wi-Spy Original | `1781:083E` | Low-speed HID spectrum panel |
 | NAD room-correction microphone | `17AE:000E` | UAC1 capture and browser FFT |
 
+Several of these were verified on the Feather RP2040 USB Host before this
+repository narrowed to the Fruit Jam; the class drivers are shared.
+
 A BleuIO/HibouAir configuration has also completed a continuous test of more
 than nine hours while its browser panel remained live and updating.
 
 ## Hardware
 
-Supported board profiles:
+The Fruit Jam carries an RP2350B. The firmware uses the native USB controller
+for CDC-NCM and the PIO blocks for the downstream host port.
 
-| Cargo feature | Interfaces | STEMMA QT | mDNS hostname |
-| --- | --- | --- | --- |
-| `board-adafruit-rp2040-can` | CAN, I2C, ADC | I2C1, SDA GP2, SCL GP3 | `pico-io-can-feather-<uid6>.local` |
-| `board-adafruit-feather-rp2040` | I2C, ADC | I2C1, SDA GP2, SCL GP3 | `pico-io-feather-<uid6>.local` |
-| `board-adafruit-rp2040-usb-host` | PIO USB host, I2C, ADC | I2C1, SDA GP2, SCL GP3 | `pico-io-usb-host-<uid6>.local` |
-| `board-adafruit-kb2040` | I2C, ADC | I2C0, SDA GP12, SCL GP13 | `pico-io-kb2040-<uid6>.local` |
-| `board-waveshare-rp2350-usb-a` | I2C, ADC | I2C0, SDA GP4, SCL GP5 | `pico-io-waveshare-rp2350-<uid6>.local` |
-| `board-adafruit-fruit-jam` | I2C, ADC | I2C0, SDA GP20, SCL GP21 | `pico-io-fruit-jam-<uid6>.local` |
+| Interface | Pins |
+| --- | --- |
+| STEMMA QT I2C0 | SDA GP20, SCL GP21, 400 kHz |
+| ADC A0-A3 | GP40-GP43 |
+| Status LED | GP29, shared with the IR receiver |
+| Diagnostic UART | GP44, analogue pin A4 |
 
-The initial Adafruit Fruit Jam profile supports native USB CDC-NCM, unique
-mDNS/DNS-SD identity, STEMMA QT I2C, ADC channels A0-A3 on GP40-GP43, and the
-active-low red status LED on GP29. It targets the RP2350B package and has been
-prepared for testing on A4 silicon. The CH334F hub and its USB host ports are
-deliberately not enabled in this first stage.
+Diagnostics deliberately avoid GP8/GP9, which reach the onboard ESP32-C6.
 
-The regular Feather RP2040 and Feather RP2040 USB Host profiles select
-Embassy's generic `03h` second-stage flash bootloader. Adafruit boards of these
-models may contain either GD25Q64C or W25Q64JV flash, and the official Pico SDK
-board definitions make the same generic compatibility choice. The KB2040 uses
-the faster W25Q bootloader.
+The mDNS hostname is `pico-io-fruit-jam-<uid6>.local`, where the suffix comes
+from the flash UID, so several boards can share a network.
 
-The PIO USB host profile has a fixed, compile-time resource contract:
+The PIO USB host has a fixed, compile-time resource contract:
 
 | Resource | PIO USB host use |
 | --- | --- |
@@ -151,192 +136,103 @@ The PIO USB host profile has a fixed, compile-time resource contract:
 | PIO0 SM0 | USB transmit |
 | PIO1 SM0/SM1 | USB receive and edge/EOP detection |
 | DMA channel 0 | USB transmit DMA |
-| GP16 / GP17 | D+ / D- |
-| GP18 | Active-high enable for the board's current-limited 5 V VBUS switch |
+| GP1 / GP2 | D+ / D- into the onboard CH334F hub |
+| GP11 | Active-high VBUS enable |
+| GP6 | Edge trace, only with `fruit-jam-pio-trace` |
 
-Both PIO blocks remain reserved for the host firmware's lifetime. GP16 and GP17
+Both PIO blocks remain reserved for the host firmware's lifetime. GP1 and GP2
 are exact requirements of the pinned backend, not a configurable consecutive
-pin pair. GP18 only controls the board's protected load switch and does not
-source VBUS directly. The RP2040 native USB controller and `USBCTRL_IRQ` remain
-dedicated to CDC-NCM, so device-side networking and the PIO root port operate
-concurrently.
+pin pair. The native USB controller and `USBCTRL_IRQ` remain dedicated to
+CDC-NCM, so device-side networking and the host port operate concurrently.
+Downstream full-speed enumeration through the hub is supported.
 
-The PIO USB host manager runs on RP2040 core 1 together with PIO/DMA interrupt
+The PIO USB host manager runs on core 1 together with PIO/DMA interrupt
 handling, enumeration, pipe scheduling, and class transport. Core 0 retains
 CDC-NCM networking, TCP, HTTP, SCPI, and the other application tasks. Bounded
 `embassy-sync` channels carry commands and byte frames between the cores. This
 separation is required to keep the CPU-assisted full-speed ACK turnaround free
 from unrelated network and executor latency.
 
-The default Adafruit RP2040 CAN Bus Feather connects its onboard MCP25625 as
-follows:
+The status LED turns on after reset and turns off when DHCP has assigned the
+CDC-NCM host an address and mDNS has established the advertised services. A
+board sitting with the LED lit has not finished bringing up the network.
 
-| Signal | Pico pin |
-| --- | --- |
-| SPI1 SCK | GP14 |
-| SPI1 MOSI | GP15 |
-| SPI1 MISO | GP8 |
-| MCP25625 CS | GP19 |
-
-The default CAN bitrate is 500 kbit/s.
-
-The I2C bus runs at 400 kHz. On the CAN Feather, CAN uses SPI1 while STEMMA QT
-uses I2C1, so both hardware blocks run concurrently without a pin conflict.
-All profiles expose the MCU ADC inputs A0-A3 on GP26-GP29 through SCPI.
-Pins for interfaces absent from the selected board profile are left untouched.
-
-The Waveshare RP2350-USB-A profile uses the RP2350A ARM cores and the native
-USB controller for CDC-NCM. Its four external ADC channels and I2C bus are
-enabled, while the USB-A connector is driven by the PIO host on GP12/GP13.
-PIO0, PIO1, and DMA_CH0 are reserved by the host, which runs on core 1. VBUS is
-permanently powered from VSYS on this board. The onboard WS2812 is deliberately
-left unused because the current `embassy-rp` PIO ownership workaround reserves
-the PIO instances needed by the host.
-
-The CAN Feather, regular Feather RP2040, and Feather RP2040 USB Host use their
-red LED on GP13 as a startup indicator. The existing `StatusIndicator` remains
-the pin's sole owner; the PIO host manager reports its state through shared
-state rather than taking the LED. The LED turns on after reset and turns off
-when DHCP has assigned the CDC-NCM host an address and mDNS has established the
-advertised services. The KB2040 profile cannot use GP13 as an LED because it is
-the STEMMA QT clock pin. Its onboard NeoPixel is deliberately left untouched
-for now, so network readiness is reported through the UART log instead.
-
-If the host remains silent during startup, the firmware briefly disconnects
-USB before retrying enumeration. The disconnect grows from 350 ms to 1, 3,
-and finally 5 seconds so a host reconnecting an entire dock has time to discard
+If the host remains silent during startup, the firmware briefly disconnects USB
+before retrying enumeration. The disconnect grows from 350 ms to 1, 3, and
+finally 5 seconds so a host reconnecting an entire dock has time to discard
 stale CDC-NCM state. The retry counter survives automatic recovery resets but a
 reset-button press or a real link-down starts a fresh sequence. If the LED stays
 red after the retry limit, physically unplug the board's USB cable for at least
 five seconds; a bus-powered device cannot remove VBUS from its own hub port.
 
+Note that macOS needed a workaround of its own to keep the link up at all; see
+the descriptor comment in `src/cdc_ncm/mod.rs`.
+
 ## Build
 
-The project is configured for `thumbv6m-none-eabi` in `.cargo/config.toml`.
-The checked-in Rust toolchain configuration installs both that RP2040 target
-and the `thumbv8m.main-none-eabihf` target used by RP2350 board profiles.
-The root release profile uses `opt-level = "s"`, fat LTO, and one codegen unit.
-These settings are intentionally repeated here because Cargo does not inherit a
-dependency crate's release profile.
+The project targets `thumbv8m.main-none-eabihf`, set in `.cargo/config.toml`,
+so no target flag is needed. The root release profile uses `opt-level = "s"`,
+fat LTO, and one codegen unit. These settings are intentionally repeated there
+because Cargo does not inherit a dependency crate's release profile.
 
 ```sh
 cargo build --locked --release
 ```
 
-The default feature is:
+The default feature is `board-adafruit-fruit-jam`, which enables mDNS, the DHCP
+server, I2C and the PIO USB host. The lower-level `i2c`, `mdns`, `dhcp-server`
+and `pio-usb-host` features are building blocks rather than things to select by
+hand.
 
-```text
-board-adafruit-rp2040-can
-```
+Optional extras:
 
-This complete board profile enables mDNS, the DHCP server, I2C, and the
-MCP25625-backed CAN interface. The lower-level `can`, `i2c`, `mcp2515`, and
-`mcp25625` features are implementation building blocks for board profiles and
-are not normally selected directly. Exactly one `board-*` feature must be
-enabled. Future profiles can add interfaces such as GPIO without changing the
-shared CDC-NCM, HTTP, WebSocket, or SCPI layers.
+| Feature | Effect |
+| --- | --- |
+| `fruit-jam-sd` | SD card support |
+| `fruit-jam-wasm-runtime` | Bounded Wasmi runtime |
+| `fruit-jam-sd-wasm-smoke` | Both of the above, plus a read-only boot smoke test |
+| `fruit-jam-pio-trace` | PIO edge tracing on GP6 |
+| `link-measure` | Boot-series measurement routes; see the warning in `src/http.rs` |
 
-With the default features the Pico uses `10.x.y.1/24` and leases
-`10.x.y.2/24` to the USB host. The `x.y` subnet bytes are derived from the
-flash UID, so different boards should normally land on different private /24
-networks. The DHCP response does not advertise a router or DNS server; `.local`
-discovery still comes from mDNS.
+With the default features the board uses `10.x.y.1/24` and leases `10.x.y.2/24`
+to the USB host. The `x.y` subnet bytes are derived from the flash UID, so
+different boards should normally land on different private /24 networks. The
+DHCP response does not advertise a router or DNS server; `.local` discovery
+still comes from mDNS.
 
-For the regular Adafruit Feather RP2040:
-
-```sh
-cargo build --locked --release --no-default-features --features board-adafruit-feather-rp2040
-```
-
-For the Adafruit KB2040:
-
-```sh
-cargo build --locked --release --no-default-features --features board-adafruit-kb2040
-```
-
-For the Adafruit Feather RP2040 USB Host:
-
-```sh
-cargo build --locked --release --no-default-features --features board-adafruit-rp2040-usb-host
-```
-
-For the Waveshare RP2350-USB-A, select the Cortex-M33 target explicitly:
-
-```sh
-cargo build --locked --release --target thumbv8m.main-none-eabihf \
-  --no-default-features --features board-waveshare-rp2350-usb-a
-```
-
-The Adafruit Fruit Jam also uses the Cortex-M33 target:
-
-```sh
-cargo build --locked --release --target thumbv8m.main-none-eabihf \
-  --no-default-features --features board-adafruit-fruit-jam
-```
-
-The three non-CAN profiles exclude the `mcp25xx` dependency, CAN task, CAN HTTP
-page and `/can` WebSocket endpoint from the resulting firmware. The USB-host
-profile adds
+The PIO host arrives through
 [`embassy-rp-pio-usb-host`](https://github.com/ulso/embassy-rp-pio-usb-host)
-as an optional Git dependency pinned to commit
-`2fa4136ae9a9e0ec2714052069488c27b031b529`.
+as a Git dependency pinned by commit.
 
 ## Flash
 
-The Cargo runner selects the flashing path from the ELF target:
+The Cargo runner converts and loads the image with `picotool`; the generated
+UF2 includes the RP2350-E10 absolute block required by early A2 silicon.
+Install `picotool` before flashing.
 
-```toml
-runner = "sh scripts/cargo-runner.sh"
-```
-
-RP2040 images use `elf2uf2-rs`. RP2350 images are converted and loaded with
-`picotool`; the generated UF2 includes the RP2350-E10 absolute block required
-by early A2 silicon. Install both tools before flashing the corresponding MCU
-family.
-
-With the Pico in BOOTSEL mode, this should usually be enough:
+With the board in BOOTSEL mode:
 
 ```sh
 cargo run --locked --release
 ```
 
-Select a different board while flashing in the same way as while building:
-
-```sh
-cargo run --locked --release --no-default-features --features board-adafruit-kb2040
-```
-
-The Waveshare RP2350-USB-A uses the same command with its target and feature:
-
-```sh
-cargo run --locked --release --target thumbv8m.main-none-eabihf \
-  --no-default-features --features board-waveshare-rp2350-usb-a
-```
-
-For the Adafruit Fruit Jam:
-
-```sh
-cargo run --locked --release --target thumbv8m.main-none-eabihf \
-  --no-default-features --features board-adafruit-fruit-jam
-```
-
 ## Firmware releases
 
-GitHub Actions builds UF2 images for all supported board profiles on every push
-to `main`, on pull requests, and when run manually. These development builds are
-available as workflow artifacts for 30 days.
+GitHub Actions builds a UF2 image on every push to `main`, on pull requests,
+and when run manually. These development builds are available as workflow
+artifacts for 30 days.
 
-Pushing a semantic-version tag publishes a GitHub Release after all board
-builds have succeeded:
+Pushing a semantic-version tag publishes a GitHub Release after the build has
+succeeded:
 
 ```sh
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.2.1
+git push origin v0.2.1
 ```
 
-The release contains one clearly named UF2 image per board profile together
-with a `SHA256SUMS` file. GitHub generates the release title and notes; no
-manual entry on the GitHub website is required.
+The release contains `pico-io-fruit-jam.uf2` and a `SHA256SUMS` file. GitHub
+generates the release title and notes; no manual entry on the GitHub website is
+required.
 
 ## Network Use
 
@@ -357,7 +253,7 @@ bytes as six lowercase hexadecimal characters. For example, a board whose USB
 serial number ends in `635B2C` advertises:
 
 ```text
-pico-io-can-feather-635b2c.local
+pico-io-fruit-jam-635b2c.local
 _http._tcp
 _scpi-raw._tcp
 ```
@@ -378,26 +274,23 @@ Useful checks for the default profile on macOS:
 ```sh
 dns-sd -B _http._tcp
 dns-sd -B _scpi-raw._tcp
-dns-sd -G v4v6 pico-io-can-feather-635b2c.local
-ping pico-io-can-feather-635b2c.local
-ping6 pico-io-can-feather-635b2c.local
-curl http://pico-io-can-feather-635b2c.local/api/status
+dns-sd -G v4v6 pico-io-fruit-jam-635b2c.local
+ping pico-io-fruit-jam-635b2c.local
+ping6 pico-io-fruit-jam-635b2c.local
+curl http://pico-io-fruit-jam-635b2c.local/api/status
 ```
 
 The built-in web UI is available at:
 
 ```text
-http://pico-io-can-feather-635b2c.local/          CAN console
-http://pico-io-can-feather-635b2c.local/i2c.html I2C console
-http://pico-io-can-feather-635b2c.local/scpi.html SCPI instrument information
-http://pico-io-usb-host-635b2c.local/usb-host.html USB host status
+http://pico-io-fruit-jam-635b2c.local/           I2C console
+http://pico-io-fruit-jam-635b2c.local/i2c.html  I2C console
+http://pico-io-fruit-jam-635b2c.local/scpi.html SCPI instrument information
+http://pico-io-fruit-jam-635b2c.local/usb-host.html USB host status
 ```
 
-Only pages and WebSocket endpoints for interfaces in the selected board profile
-are available. The CAN Feather uses the CAN console at `/`; the three non-CAN
-profiles serve the I2C console there. The SCPI information page is available
-in every profile. The read-only USB host page is available only in the
-`board-adafruit-rp2040-usb-host` profile. It reports the PIO host phase, attached
+The I2C console is served at `/` as well as at `/i2c.html`. The read-only USB
+host page reports the PIO host phase, attached
 device identity, speed, address, transfer counters, cumulative errors and fixed
 hardware resources. When a MetaGeek Wi-Spy Original (`1781:083E`, or the legacy
 `04B4:0BAD` identity) is attached, the page adds a live 83-bin spectrum plot
@@ -411,7 +304,7 @@ The same page recognizes the tested NAD room-correction microphone
 16-bit PCM capture and the page automatically opens the binary `/audio`
 WebSocket. A Web Worker applies a Hann window and 4096-point FFT, giving about
 11.7 Hz/bin over a logarithmic 0.19-18 kHz display without doing the transform
-on the RP2040.
+on the RP2350.
 
 The WebSocket carries nine consecutive 480-sample blocks per snapshot, then
 pauses before the next snapshot. This preserves a real contiguous FFT window
@@ -447,7 +340,7 @@ import pyvisa
 
 rm = pyvisa.ResourceManager("@py")
 instrument = rm.open_resource(
-    "TCPIP0::pico-io-can-feather-635b2c.local::5025::SOCKET",
+    "TCPIP0::pico-io-fruit-jam-635b2c.local::5025::SOCKET",
     read_termination="\n",
     write_termination="\n",
 )
@@ -465,7 +358,7 @@ instrument has answered:
 ```octave
 pkg load instrument-control;
 
-pico = tcpclient("pico-io-can-feather-635b2c.local", 5025, "Timeout", 2);
+pico = tcpclient("pico-io-fruit-jam-635b2c.local", 5025, "Timeout", 2);
 configureTerminator(pico, "lf");
 
 identity = writeread(pico, "*IDN?");
@@ -527,7 +420,7 @@ Initial command set:
 | `SENS:ENC:POS <slot>,<position>` | Set a seesaw rotary encoder position |
 | `MEAS:ADC:RAW? <channel>` | Averaged 12-bit ADC code for channel 0-3 |
 | `MEAS:VOLT:DC? <channel>` | Averaged nominal voltage for channel 0-3 |
-| `MEAS:TEMP?` | Approximate RP2040 internal temperature in degrees Celsius |
+| `MEAS:TEMP?` | Approximate RP2350 internal temperature in degrees Celsius |
 | `MEAS:TEMP:EXT? <slot>` | PCT2075 or BME688 temperature in degrees Celsius |
 | `MEAS:HUM? <slot>` | BME688 relative humidity in percent |
 | `MEAS:PRES? <slot>` | BME688 pressure in pascals |
@@ -552,7 +445,7 @@ Initial command set:
 
 SCPI channel 0 maps to A0/GP26, through channel 3 at A3/GP29. Voltage conversion
 assumes a nominal 3.3 V ADC reference and is not calibrated. Keep analog inputs
-between ground and 3.3 V; RP2040 GPIO pins are not 5 V tolerant.
+between ground and 3.3 V; RP2350 GPIO pins are not 5 V tolerant.
 
 On the USB-host profile, `SYST:USB:HOST:STAT?` returns:
 
@@ -594,9 +487,9 @@ The DLP-IOR4 example configures 9600 baud over SCPI before using the raw TCP
 bridge:
 
 ```sh
-python3 examples/dlp_ior4_tcp.py --host pico-io-usb-host-635b2c.local ping
-python3 examples/dlp_ior4_tcp.py --host pico-io-usb-host-635b2c.local set 1 A
-python3 examples/dlp_ior4_tcp.py --host pico-io-usb-host-635b2c.local cycle 1 --delay 2
+python3 examples/dlp_ior4_tcp.py --host pico-io-fruit-jam-635b2c.local ping
+python3 examples/dlp_ior4_tcp.py --host pico-io-fruit-jam-635b2c.local set 1 A
+python3 examples/dlp_ior4_tcp.py --host pico-io-fruit-jam-635b2c.local cycle 1 --delay 2
 ```
 
 The relay contacts can switch hazardous voltages. Develop and test with
@@ -635,8 +528,8 @@ A standard-library-only Python example performs the status, atomic exchange,
 error, hex-decoding, and text-decoding steps:
 
 ```sh
-python3 examples/scpi_usb_host_cdc.py --host pico-io-usb-host-635b2c.local
-python3 examples/scpi_usb_host_cdc.py --host pico-io-usb-host-635b2c.local ATI
+python3 examples/scpi_usb_host_cdc.py --host pico-io-fruit-jam-635b2c.local
+python3 examples/scpi_usb_host_cdc.py --host pico-io-fruit-jam-635b2c.local ATI
 ```
 
 ### Raw TCP USB-serial bridge
@@ -695,9 +588,9 @@ The standard-library-only example can inspect all cached sensors or configure
 the whitelist directly:
 
 ```sh
-python3 examples/hibouair_scpi.py --host pico-io-usb-host-635b2c.local
-python3 examples/hibouair_scpi.py --host pico-io-usb-host-635b2c.local --filter 22005A,22008C,22026A
-python3 examples/hibouair_scpi.py --host pico-io-usb-host-635b2c.local --clear-filter
+python3 examples/hibouair_scpi.py --host pico-io-fruit-jam-635b2c.local
+python3 examples/hibouair_scpi.py --host pico-io-fruit-jam-635b2c.local --filter 22005A,22008C,22026A
+python3 examples/hibouair_scpi.py --host pico-io-fruit-jam-635b2c.local --clear-filter
 ```
 
 CDC-ACM and FTDI's vendor-specific UART protocol are supported behind port
@@ -710,7 +603,7 @@ For the first FTDI acceptance test, connect TXD directly to RXD on the TTL
 breakout and run:
 
 ```sh
-python3 examples/ftdi_loopback_tcp.py --host pico-io-usb-host-635b2c.local
+python3 examples/ftdi_loopback_tcp.py --host pico-io-fruit-jam-635b2c.local
 ```
 
 The default test keeps one TCP session open for 100 exchanges of 257
@@ -724,7 +617,7 @@ For that exact probe it reassembles arbitrary USB/TCP fragments until the
 echoed `AT` and a complete CRLF-delimited BleuIO `OK` or `ERROR` line arrive:
 
 ```sh
-python3 examples/usb_serial_tcp.py --host pico-io-usb-host-635b2c.local
+python3 examples/usb_serial_tcp.py --host pico-io-fruit-jam-635b2c.local
 ```
 
 The packet-independent `AT` framing assumes BleuIO command echo is enabled, as
@@ -732,7 +625,7 @@ it is by default. With echo disabled (`ATE0`), select idle-delimited collection
 explicitly:
 
 ```sh
-python3 examples/usb_serial_tcp.py --host pico-io-usb-host-635b2c.local --idle-response
+python3 examples/usb_serial_tcp.py --host pico-io-fruit-jam-635b2c.local --idle-response
 ```
 
 Other text commands use idle-delimited collection because `OK` is not a
@@ -741,8 +634,8 @@ produce meaningful data after one. The idle timeout defaults to two seconds and
 is configurable:
 
 ```sh
-python3 examples/usb_serial_tcp.py --host pico-io-usb-host-635b2c.local ATI
-python3 examples/usb_serial_tcp.py --host pico-io-usb-host-635b2c.local --idle-timeout 5 ATI
+python3 examples/usb_serial_tcp.py --host pico-io-fruit-jam-635b2c.local ATI
+python3 examples/usb_serial_tcp.py --host pico-io-fruit-jam-635b2c.local --idle-timeout 5 ATI
 ```
 
 This response handling belongs only to the example client; the firmware bridge
@@ -751,7 +644,7 @@ supplied bytes, never appends a terminator, and uses the same idle-delimited
 collection:
 
 ```sh
-python3 examples/usb_serial_tcp.py --host pico-io-usb-host-635b2c.local --hex "00 FF 0D 0A"
+python3 examples/usb_serial_tcp.py --host pico-io-fruit-jam-635b2c.local --hex "00 FF 0D 0A"
 ```
 
 A native iOS or iPadOS app can use an ordinary TCP connection to port 7000 over
@@ -790,10 +683,10 @@ result line is emitted; retrieve the queued error with `SYST:ERR?`.
 The Python and Octave examples are read-only by default:
 
 ```sh
-python3 examples/scpi_usb_host_p8055.py --host pico-io-usb-host-635b2c.local
+python3 examples/scpi_usb_host_p8055.py --host pico-io-fruit-jam-635b2c.local
 
 octave --quiet --eval \
-  'addpath("examples"); scpi_usb_host_p8055("pico-io-usb-host-635b2c.local")'
+  'addpath("examples"); scpi_usb_host_p8055("pico-io-fruit-jam-635b2c.local")'
 ```
 
 Both print input snapshots and the confirmed output shadow. A digital output
@@ -801,10 +694,10 @@ pulse is deliberately opt-in; it preserves both analog outputs and every other
 digital output, then restores and verifies the original shadow:
 
 ```sh
-python3 examples/scpi_usb_host_p8055.py --host pico-io-usb-host-635b2c.local --pulse-output 1
+python3 examples/scpi_usb_host_p8055.py --host pico-io-fruit-jam-635b2c.local --pulse-output 1
 
 octave --quiet --eval \
-  'addpath("examples"); scpi_usb_host_p8055("pico-io-usb-host-635b2c.local",5,1,0.5)'
+  'addpath("examples"); scpi_usb_host_p8055("pico-io-fruit-jam-635b2c.local",5,1,0.5)'
 ```
 
 The Octave example requires the `instrument-control` package. Never retry a
@@ -813,7 +706,7 @@ though its acknowledgement was lost. The manager enters `P8055_ERROR` after an
 output timeout; physically replug the P8055 before issuing another output
 command.
 
-Each RP2040 ADC measurement takes a fresh block of samples and returns its
+Each ADC measurement takes a fresh block of samples and returns its
 rounded arithmetic mean. `SENS:AVER:COUN` controls the block size globally for
 A0-A3 and the internal temperature sensor; it does not affect P8055 inputs. The
 default is 16 samples; `*RST` restores that default. Larger values reduce
@@ -994,18 +887,17 @@ and `DEV:CLEAR` disable the button pull-up.
 
 ## Local HTML Apps
 
-The four 8 MB Adafruit RP2040 profiles reserve the final 2 MB of flash for a
-LittleFS app partition. Open the **Apps** tab to format that partition, upload
-self-contained `.html` files, launch installed apps, or delete them. Installed
-pages are served at stable board-relative URLs such as:
+Built with `fruit-jam-sd-apps`, the firmware serves self-contained `.html`
+files from the SD card. Open the **Apps** tab to upload, launch, or delete
+them. Installed pages are served at stable board-relative URLs such as:
 
 ```text
-http://pico-io-usb-host-635b2c.local/apps/environment.html
+http://pico-io-fruit-jam-635b2c.local/apps/environment.html
 ```
 
 Uploads are written in 512-byte chunks, so even relatively large pages do not
 need to fit in firmware RAM. Apps should keep their HTML, CSS, and JavaScript in
-one file and use relative endpoints such as `/api/status`, `/can`, `/i2c`, or
+one file and use relative endpoints such as `/api/status`, `/i2c`, or
 the board's other documented APIs. This makes the same app work on any board
 without embedding its UID-suffixed hostname.
 
@@ -1028,79 +920,25 @@ The Apps page uses these HTTP endpoints:
 Each `PUT` body is limited to 512 bytes. An offset of zero creates or truncates
 the file; later chunks extend it.
 
-The 2 MB Waveshare RP2350-USB-A profile has no app partition and therefore does
-not expose the Apps tab. Its entire flash remains available to firmware.
+Without `fruit-jam-sd-apps` the Apps tab is absent and the whole flash remains
+available to firmware.
 
 A standalone HTML file on the host can still connect directly to any endpoint
 enabled in the firmware:
 
 ```text
-ws://pico-io-can-feather-635b2c.local/can
-ws://pico-io-can-feather-635b2c.local/i2c
+ws://pico-io-fruit-jam-635b2c.local/i2c
 ```
 
-For example, `examples/led_control.html` can be opened directly in Safari and
-prompts for the UID-suffixed board hostname before switching a CAN-connected
-LED node on and off. Uploading a self-contained version through App Kit removes
-that hostname prompt because the page can use its current host.
-
-## CAN WebSocket API
-
-WebSocket endpoint:
-
-```text
-ws://pico-io-can-feather-635b2c.local/can
-```
-
-On connect, the device sends:
-
-```json
-{"type":"hello","ok":true,"endpoint":"/can"}
-```
-
-Request CAN status:
-
-```json
-{"type":"can.status"}
-```
-
-Transmit a standard CAN frame:
-
-```json
-{"type":"can.tx","bus":0,"id":291,"ext":false,"rtr":false,"dlc":1,"data":[1]}
-```
-
-Transmit an RTR frame:
-
-```json
-{"type":"can.tx","bus":0,"id":291,"ext":false,"rtr":true,"dlc":1,"data":[]}
-```
-
-Received CAN frames are broadcast to every connected WebSocket client:
-
-```json
-{"type":"can.rx","ok":true,"bus":0,"id":291,"ext":false,"rtr":false,"dlc":5,"data":[104,101,108,108,111]}
-```
-
-Examples:
-
-- `examples/can_ws.py`: Python WebSocket client
-- `examples/led_control.html`: standalone browser LED control page
-- `examples/scpi_common.py`: shared interactive board selector for PyVISA examples
-- `examples/scpi_amg8833.py`: PyVISA AMG8833 8x8 thermal frame reader
-- `examples/scpi_bme688.py`: PyVISA BME688 environmental measurement
-- `examples/scpi_bno08x.py`: PyVISA BNO08x motion and orientation measurement
-- `examples/scpi_lc709203f.py`: PyVISA LC709203F battery monitor
-- `examples/scpi_pct2075.py`: PyVISA PCT2075 temperature measurement
-- `examples/scpi_seesaw_encoder.py`: PyVISA seesaw rotary encoder and button reader
-- `examples/scpi_vl53l4cd.py`: PyVISA VL53L4CD distance measurement
+Such a page prompts for the UID-suffixed board hostname; serving it from the
+board instead removes the prompt, because the page can use its current host.
 
 ## I2C WebSocket API
 
 WebSocket endpoint:
 
 ```text
-ws://pico-io-can-feather-635b2c.local/i2c
+ws://pico-io-fruit-jam-635b2c.local/i2c
 ```
 
 On connect, the device sends:
@@ -1148,31 +986,27 @@ Example:
 
 ## Known Limitations
 
-- Current board profiles use DHCP and do not expose the older IPv4 link-local
+- The firmware uses DHCP and does not expose the older IPv4 link-local
   mode. Full AutoIP/RFC 3927 probing and ARP defense are not implemented.
 - The DHCP mode does not probe the UID-derived `10.x.y.0/24` subnet before
   using it. A subnet collision is unlikely but possible in principle.
-- The CAN and I2C WebSocket protocols are intentionally small and JSON-only.
+- The I2C WebSocket protocol is intentionally small and JSON-only.
   The `/audio` endpoint instead uses the bounded binary PCM framing documented
   above.
 - The SCPI server currently supports one TCP client at a time and scalar channel
   numbers rather than SCPI channel-list expressions such as `(@1:4)`.
-- The PIO host supports one directly connected root device and no hubs or
-  high-speed devices. Isochronous support is deliberately limited to one
+- The PIO host enumerates full-speed devices downstream of the onboard CH334F
+  hub; high-speed devices are not supported. Isochronous support is deliberately limited to one
   full-speed IN endpoint of at most 100 bytes per 1 ms frame and the UAC1
   48 kHz mono capture profile described above. The integration additionally
   exposes generic full-speed CDC-ACM, FTDI UART and USBTMC transports plus the
   original low-speed Velleman K8055/P8055 and MetaGeek Wi-Spy protocols; it is
   not yet a general-purpose HID or USB Audio API.
-- The tested Waveshare RP2350-USB-A board uses early RP2350 A2 silicon. Its
-  documented E9 GPIO high-impedance defect can leave a released USB data pad
-  reading high and produce an `SE1` indication. Full-speed CDC-ACM and FTDI
-  operation have worked in testing, but low-speed USB is therefore unsupported
-  on this A2 board. Low-speed validation is deferred until an RP2350 A4 board,
-  where E9 is fixed, is available.
-- USBTMC has not yet been validated on RP2350 A2. It remains supported and
-  hardware-tested on the Adafruit RP2040 USB Host profile; further RP2350
-  USBTMC investigation is deferred until A4 hardware is available.
+- Low-speed USB and USBTMC were validated on RP2040 hardware before this
+  repository narrowed to the Fruit Jam, and have not been re-validated on
+  RP2350. On early A2 silicon the documented E9 GPIO high-impedance defect can
+  leave a released USB data pad reading high and produce an `SE1` indication;
+  E9 is fixed on A4.
 - A tested Keysight MSO-X 3054A running firmware `02.66.2024012316`
   intermittently times out on the first complete device-descriptor request
   after `SET_ADDRESS`. Automatic enumeration retries have recovered to
@@ -1182,16 +1016,15 @@ Example:
 - The raw USB-serial TCP bridge accepts one client and supports CDC-ACM and
   FTDI UART; it does not implement Telnet or RFC 2217 controls. CDC-ACM uses
   fixed line settings, while FTDI baud rate is configurable through SCPI.
-- RP2040 ADC voltage and temperature results are nominal, not calibrated
+- ADC voltage and temperature results are nominal, not calibrated
   instrument-grade measurements.
-- The Embassy RP2040 I2C driver has no address-only probe operation. `i2c.scan`
+- The Embassy RP I2C driver has no address-only probe operation. `i2c.scan`
   therefore probes each address with a one-byte read, which may affect devices
   whose reads have side effects.
 - I2C transactions currently have no automatic stuck-bus recovery.
 - Local HTML apps are currently single-file `.html` documents. App directories,
   multi-file bundles, atomic package installation, and cryptographic signing are
-  not implemented. The filesystem is available only on the 8 MB Adafruit RP2040
-  profiles, and flash writes are rejected while a PIO USB-host device is active.
+  not implemented. Apps require the `fruit-jam-sd-apps` feature and an SD card.
 
 ## Notes
 
@@ -1212,8 +1045,8 @@ The USBTMC socket is advertised as `_usbtmc._tcp`. For example, query a
 Keysight 34450A connected to the host port with:
 
 ```sh
-printf '*IDN?\n' | nc -w 10 pico-io-usb-host-635b2c.local 5026
-python3 examples/usbtmc_tcp.py --host pico-io-usb-host-635b2c.local
+printf '*IDN?\n' | nc -w 10 pico-io-fruit-jam-635b2c.local 5026
+python3 examples/usbtmc_tcp.py --host pico-io-fruit-jam-635b2c.local
 ```
 
 The initial implementation supports bounded textual program messages and
