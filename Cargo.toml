@@ -8,38 +8,7 @@ repository = "https://github.com/ulso/pico-io-bridge"
 resolver = "2"
 
 [features]
-default = ["board-adafruit-rp2040-can"]
-board-adafruit-rp2040-can = ["mdns", "dhcp-server", "mcp25625", "i2c", "local-apps", "embassy-rp/rp2040"]
-board-adafruit-feather-rp2040 = ["mdns", "dhcp-server", "i2c", "local-apps", "embassy-rp/rp2040", "embassy-rp/boot2-generic-03h"]
-board-adafruit-rp2040-usb-host = [
-    "mdns",
-    "dhcp-server",
-    "i2c",
-    "local-apps",
-    "pio-usb-host",
-    "embassy-rp-pio-usb-host/rp2040",
-    "embassy-rp/rp2040",
-    "embassy-rp/boot2-generic-03h",
-]
-board-adafruit-kb2040 = ["mdns", "dhcp-server", "i2c", "local-apps", "embassy-rp/rp2040"]
-board-waveshare-rp2350-usb-a = [
-    "mdns",
-    "dhcp-server",
-    "i2c",
-    "pio-usb-host",
-    "embassy-rp-pio-usb-host/rp235xa",
-    "rp2350-board",
-    "embassy-rp/rp235xa",
-]
-board-cytron-motion-2350-pro = [
-    "mdns",
-    "dhcp-server",
-    "i2c",
-    "pio-usb-host",
-    "embassy-rp-pio-usb-host/rp235xa",
-    "rp2350-board",
-    "embassy-rp/rp235xa",
-]
+default = ["board-adafruit-fruit-jam"]
 board-adafruit-fruit-jam = [
     "mdns",
     "dhcp-server",
