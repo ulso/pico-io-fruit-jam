@@ -210,7 +210,7 @@ async fn main(spawner: Spawner) {
         }
     }
 
-    uart.blocking_write(b"pico-io-bridge boot\r\n").unwrap();
+    uart.blocking_write(b"pico-io-fruit-jam boot\r\n").unwrap();
 
     // The first WASM milestone runs synchronously before the core 1 USB-host
     // executor is started. This proves parsing, linking, bounded execution and

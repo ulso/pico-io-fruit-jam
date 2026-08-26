@@ -401,7 +401,7 @@ async fn write_api_status_response(
     let mut body = String::<896>::new();
     write!(
         body,
-        "{{\"device\":\"pico-io-bridge\",\"manufacturer\":\"{}\",\"board\":\"{}\",\"serial\":\"{}\",\"firmware\":\"{}\",\"network\":\"cdc-ncm\",\"scpi\":{{\"protocol\":\"SCPI-RAW\",\"port\":{},\"service\":\"_scpi-raw._tcp\"}}{}}}",
+        "{{\"device\":\"pico-io-fruit-jam\",\"manufacturer\":\"{}\",\"board\":\"{}\",\"serial\":\"{}\",\"firmware\":\"{}\",\"network\":\"cdc-ncm\",\"scpi\":{{\"protocol\":\"SCPI-RAW\",\"port\":{},\"service\":\"_scpi-raw._tcp\"}}{}}}",
         crate::MANUFACTURER,
         crate::board::BOARD_NAME,
         serial,

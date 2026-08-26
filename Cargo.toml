@@ -1,10 +1,10 @@
 [package]
 edition = "2024"
 rust-version = "1.96.0"
-name = "pico-io-bridge"
+name = "pico-io-fruit-jam"
 version = "0.2.0"
 license = "MIT"
-repository = "https://github.com/ulso/pico-io-bridge"
+repository = "https://github.com/ulso/pico-io-fruit-jam"
 resolver = "2"
 
 [features]
@@ -108,6 +108,6 @@ codegen-units = 1
 # Below configs are here to mute the rust-analyzer error.
 # "Can't find crate for 'test'" as this is a no_std project
 [[bin]]
-name = "pico-io-bridge"
+name = "pico-io-fruit-jam"
 test = false
 bench = false

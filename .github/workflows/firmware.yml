@@ -14,42 +14,8 @@ permissions:
 
 jobs:
   build:
-    name: Build ${{ matrix.label }}
+    name: Build Adafruit Fruit Jam
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - label: Adafruit RP2040 CAN
-            feature: board-adafruit-rp2040-can
-            artifact: pico-io-bridge-adafruit-rp2040-can
-            target: thumbv6m-none-eabi
-            converter: elf2uf2
-          - label: Adafruit Feather RP2040
-            feature: board-adafruit-feather-rp2040
-            artifact: pico-io-bridge-adafruit-feather-rp2040
-            target: thumbv6m-none-eabi
-            converter: elf2uf2
-          - label: Adafruit Feather RP2040 USB Host
-            feature: board-adafruit-rp2040-usb-host
-            artifact: pico-io-bridge-adafruit-rp2040-usb-host
-            target: thumbv6m-none-eabi
-            converter: elf2uf2
-          - label: Adafruit KB2040
-            feature: board-adafruit-kb2040
-            artifact: pico-io-bridge-adafruit-kb2040
-            target: thumbv6m-none-eabi
-            converter: elf2uf2
-          - label: Waveshare RP2350-USB-A
-            feature: board-waveshare-rp2350-usb-a
-            artifact: pico-io-bridge-waveshare-rp2350-usb-a
-            target: thumbv8m.main-none-eabihf
-            converter: picotool
-          - label: Adafruit Fruit Jam RP2350
-            feature: board-adafruit-fruit-jam
-            artifact: pico-io-bridge-adafruit-fruit-jam
-            target: thumbv8m.main-none-eabihf
-            converter: picotool
 
     steps:
       - name: Check out source
@@ -57,22 +23,10 @@ jobs:
 
       - name: Install Rust toolchain
         run: |
-          rustup toolchain install 1.96.0 --profile minimal --target ${{ matrix.target }}
+          rustup toolchain install 1.96.0 --profile minimal --target thumbv8m.main-none-eabihf
           rustup default 1.96.0
 
-      - name: Install Arm embedded C compiler
-        if: matrix.target == 'thumbv6m-none-eabi'
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends \
-            gcc-arm-none-eabi libnewlib-arm-none-eabi
-
-      - name: Install UF2 converter
-        if: matrix.converter == 'elf2uf2'
-        run: cargo install elf2uf2-rs --version 2.2.0 --locked --no-default-features
-
       - name: Install picotool
-        if: matrix.converter == 'picotool'
         run: |
           curl -L --fail --silent --show-error \
             https://github.com/raspberrypi/pico-sdk-tools/releases/download/v2.3.0-0/picotool-2.3.0-x86_64-lin.tar.gz \
@@ -82,34 +36,22 @@ jobs:
           echo "$PWD/tools/picotool" >> "$GITHUB_PATH"
 
       - name: Build firmware
-        run: >-
-          cargo build --locked --release --no-default-features
-          --target ${{ matrix.target }}
-          --features ${{ matrix.feature }}
+        run: cargo build --locked --release
 
-      - name: Create RP2040 UF2 image
-        if: matrix.converter == 'elf2uf2'
-        run: |
-          mkdir -p dist
-          elf2uf2-rs \
-            target/${{ matrix.target }}/release/pico-io-bridge \
-            dist/${{ matrix.artifact }}.uf2
-
-      - name: Create RP2350 UF2 image
-        if: matrix.converter == 'picotool'
+      - name: Create UF2 image
         run: |
           mkdir -p dist
           picotool uf2 convert \
-            target/${{ matrix.target }}/release/pico-io-bridge -t elf \
-            dist/${{ matrix.artifact }}.uf2 -t uf2 \
+            target/thumbv8m.main-none-eabihf/release/pico-io-fruit-jam -t elf \
+            dist/pico-io-fruit-jam.uf2 -t uf2 \
             --family rp2350-arm-s \
             --abs-block
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v7
         with:
-          name: firmware-${{ matrix.feature }}
-          path: dist/${{ matrix.artifact }}.uf2
+          name: firmware-adafruit-fruit-jam
+          path: dist/pico-io-fruit-jam.uf2
           if-no-files-found: error
           retention-days: 30
 
